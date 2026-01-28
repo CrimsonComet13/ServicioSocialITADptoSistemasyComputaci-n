@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0 text-primary">
+            <i class="fas fa-users-cog me-2"></i>Gestión de Jefes de Departamento
+        </h2>
+        <button class="btn btn-primary rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#createAdminModal">
+            <i class="fas fa-plus me-2"></i>Nuevo Administrador
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3 text-uppercase text-muted small fw-bold">Usuario / No. Control</th>
+                            <th class="py-3 text-uppercase text-muted small fw-bold">Nombre Completo</th>
+                            <th class="py-3 text-uppercase text-muted small fw-bold">Rol</th>
+                            <th class="text-end pe-4 py-3 text-uppercase text-muted small fw-bold">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for admin in admins %}
+                        <tr>
+                            <td class="ps-4 fw-bold text-primary">{{ admin.control_number }}</td>
+                            <td class="fw-bold">{{ admin.full_name }}</td>
+                            <td><span class="badge bg-info text-dark">Jefe de Depto</span></td>
+                            <td class="text-end pe-4">
+                                <form action="{{ url_for('auth.delete_admin', user_id=admin.id) }}" method="POST"
+                                    class="d-inline"
+                                    onsubmit="return confirm('¿Estás seguro de eliminar a este administrador?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle"
+                                        title="Eliminar">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="fas fa-user-slash fa-3x mb-3 text-light"></i><br>
+                                No hay administradores registrados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear Admin -->
+<div class="modal fade" id="createAdminModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-plus me-2"></i>Nuevo Jefe de Departamento</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('auth.manage_admins') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nombre Completo</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-user"></i></span>
+                            <input type="text" name="full_name" class="form-control border-start-0 ps-0" required
+                                placeholder="EJ. JUAN PÉREZ">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Usuario / No. Control</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-id-card"></i></span>
+                            <input type="text" name="control_number" class="form-control border-start-0 ps-0" required
+                                placeholder="Usuario único">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-lock"></i></span>
+                            <input type="password" name="password" class="form-control border-start-0 ps-0" required
+                                placeholder="Contraseña de acceso">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Crear Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

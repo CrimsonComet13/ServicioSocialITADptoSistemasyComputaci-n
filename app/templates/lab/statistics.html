@@ -1,0 +1,482 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .statistics-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .statistics-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0 0 0.5rem 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .statistics-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .statistics-header p {
+        color: #6c757d;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, var(--card-color-1), var(--card-color-2));
+        border-radius: 20px 20px 0 0;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .stat-card-primary {
+        --card-color-1: var(--ita-blue, #1b396a);
+        --card-color-2: #2d4a7c;
+    }
+
+    .stat-card-success {
+        --card-color-1: #28a745;
+        --card-color-2: #20c997;
+    }
+
+    .stat-card-info {
+        --card-color-1: #17a2b8;
+        --card-color-2: #1ac6de;
+    }
+
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.25rem;
+        font-size: 1.8rem;
+        color: white;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-card-primary .stat-icon {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+    }
+
+    .stat-card-success .stat-icon {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    }
+
+    .stat-card-info .stat-icon {
+        background: linear-gradient(135deg, #17a2b8 0%, #1ac6de 100%);
+    }
+
+    .stat-label {
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+    }
+
+    .stat-value {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 800;
+        font-size: 3rem;
+        line-height: 1;
+        margin: 0;
+    }
+
+    .projects-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .projects-title {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.35rem;
+        margin: 0 0 2rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .projects-title i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.25rem;
+    }
+
+    .project-item {
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid rgba(27, 57, 106, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .project-item:hover {
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        transform: translateX(5px);
+    }
+
+    .project-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .project-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        gap: 1rem;
+    }
+
+    .project-name {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .project-stats {
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        background: rgba(27, 57, 106, 0.08);
+        padding: 0.4rem 0.9rem;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .project-stats i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.85rem;
+    }
+
+    .progress-container {
+        position: relative;
+    }
+
+    .progress-custom {
+        height: 28px;
+        background: rgba(27, 57, 106, 0.08);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .progress-bar-custom {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: white;
+        transition: width 0.6s ease;
+        border-radius: 14px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .progress-bar-custom::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg, 
+            rgba(255, 255, 255, 0) 0%, 
+            rgba(255, 255, 255, 0.2) 50%, 
+            rgba(255, 255, 255, 0) 100%);
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    .progress-bar-low {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+    }
+
+    .progress-bar-medium {
+        background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+        box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
+    }
+
+    .progress-bar-high {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        color: #ddd;
+        margin-bottom: 1.5rem;
+        opacity: 0.5;
+    }
+
+    .empty-text {
+        color: #6c757d;
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .statistics-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .statistics-header {
+            padding: 1.5rem;
+        }
+
+        .statistics-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+        }
+
+        .projects-card {
+            padding: 1.5rem;
+        }
+
+        .projects-title {
+            font-size: 1.2rem;
+        }
+
+        .project-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .project-stats {
+            align-self: flex-start;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .statistics-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .statistics-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .statistics-header p {
+            font-size: 0.9rem;
+        }
+
+        .stat-card {
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+        }
+
+        .projects-card {
+            padding: 1.25rem;
+        }
+
+        .projects-title {
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .project-item {
+            padding: 1.25rem;
+        }
+
+        .project-name {
+            font-size: 0.95rem;
+        }
+
+        .project-stats {
+            font-size: 0.85rem;
+            padding: 0.35rem 0.75rem;
+        }
+
+        .progress-custom {
+            height: 24px;
+        }
+
+        .progress-bar-custom {
+            font-size: 0.75rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="statistics-header">
+        <h2>
+            <i class="fas fa-chart-pie"></i>
+            Estadísticas del Laboratorio
+        </h2>
+        <p>Resumen de ocupación y disponibilidad de tus proyectos.</p>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 col-md-4 col-sm-12">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div class="stat-label">Total de Espacios</div>
+                <h2 class="stat-value">{{ stats.total_cupos }}</h2>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-4 col-sm-12">
+            <div class="stat-card stat-card-success">
+                <div class="stat-icon">
+                    <i class="fas fa-user-check"></i>
+                </div>
+                <div class="stat-label">Alumnos Inscritos</div>
+                <h2 class="stat-value">{{ stats.ocupados }}</h2>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-4 col-sm-12">
+            <div class="stat-card stat-card-info">
+                <div class="stat-icon">
+                    <i class="fas fa-chair"></i>
+                </div>
+                <div class="stat-label">Disponibilidad</div>
+                <h2 class="stat-value">{{ stats.total_cupos - stats.ocupados }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="projects-card">
+        <h5 class="projects-title">
+            <i class="fas fa-tasks"></i>
+            Ocupación por Proyecto
+        </h5>
+        
+        {% for project in projects %}
+        <div class="project-item">
+            <div class="project-header">
+                <h6 class="project-name">{{ project.name }}</h6>
+                <div class="project-stats">
+                    <i class="fas fa-users"></i>
+                    {{ project.quota_current }} / {{ project.quota_total }}
+                </div>
+            </div>
+            <div class="progress-container">
+                {% set p_pct = (project.quota_current / project.quota_total * 100)|int if project.quota_total > 0 else 0 %}
+                <div class="progress-custom">
+                    <div class="progress-bar-custom {% if p_pct < 50 %}progress-bar-low{% elif p_pct < 80 %}progress-bar-medium{% else %}progress-bar-high{% endif %}" 
+                         role="progressbar" 
+                         style="width: {{ p_pct }}%;" 
+                         aria-valuenow="{{ p_pct }}" 
+                         aria-valuemin="0" 
+                         aria-valuemax="100">
+                        {{ p_pct }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-folder-open"></i>
+            </div>
+            <p class="empty-text">No hay proyectos registrados aún</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

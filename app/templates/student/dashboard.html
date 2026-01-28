@@ -1,0 +1,600 @@
+{% extends "base.html" %}
+{% from "macros/progress.html" import render_progress_bar %}
+
+{% block head %}
+{{ super() }}
+<style>
+    .main-dashboard-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .main-dashboard-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0 0 0.5rem 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .main-dashboard-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .main-dashboard-header p {
+        color: #6c757d;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .hours-stats-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .hours-stats-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border-radius: 20px 20px 0 0;
+    }
+
+    .hours-stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .hours-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 2rem;
+        color: white;
+        box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+    }
+
+    .hours-label {
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+
+    .hours-value {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 800;
+        font-size: 2.5rem;
+        text-align: center;
+        margin-bottom: 1.5rem;
+        line-height: 1;
+    }
+
+    .hours-divider {
+        color: #6c757d;
+        font-weight: 600;
+        margin: 0 0.5rem;
+    }
+
+    .hours-total {
+        color: #6c757d;
+        font-size: 1.5rem;
+    }
+
+    .progress-wrapper {
+        margin-top: 1.5rem;
+    }
+
+    .progress-label-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    .progress-percentage {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .progress-custom {
+        height: 30px;
+        background: rgba(27, 57, 106, 0.08);
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .progress-bar-custom {
+        height: 100%;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border-radius: 15px;
+        transition: width 0.6s ease;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 1rem;
+        color: white;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .progress-bar-custom::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(90deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.2) 50%,
+                rgba(255, 255, 255, 0) 100%);
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% {
+            transform: translateX(-100%);
+        }
+
+        100% {
+            transform: translateX(100%);
+        }
+    }
+
+    .service-status-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        height: 100%;
+    }
+
+    .service-status-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.5rem 2rem;
+        border: none;
+    }
+
+    .service-status-header h5 {
+        color: white;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .service-status-header h5 i {
+        font-size: 1.25rem;
+    }
+
+    .service-status-body {
+        padding: 2rem;
+    }
+
+    .empty-status-state {
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+
+    .empty-status-icon {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 193, 7, 0.1) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 2.5rem;
+        color: #ffc107;
+        border: 2px solid rgba(255, 193, 7, 0.3);
+    }
+
+    .empty-status-text {
+        color: #6c757d;
+        font-size: 1rem;
+        margin-bottom: 1.5rem;
+        line-height: 1.6;
+    }
+
+    .btn-explore-catalog {
+        padding: 0.875rem 1.75rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+        border: none;
+        color: #664d03;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .btn-explore-catalog:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(255, 193, 7, 0.5);
+        color: #664d03;
+    }
+
+    .project-info-alert {
+        background: linear-gradient(135deg, rgba(40, 167, 69, 0.12) 0%, rgba(40, 167, 69, 0.08) 100%);
+        border: 2px solid rgba(40, 167, 69, 0.25);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .project-info-row {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .project-info-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .project-info-label {
+        color: #155724;
+        font-weight: 700;
+        font-size: 0.9rem;
+        min-width: 80px;
+    }
+
+    .project-info-value {
+        color: #155724;
+        font-weight: 600;
+        font-size: 0.95rem;
+        flex: 1;
+    }
+
+    .status-badge-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 1rem;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        background: rgba(40, 167, 69, 0.2);
+        color: #155724;
+        border: 1px solid rgba(40, 167, 69, 0.3);
+    }
+
+    .status-badge-inline i {
+        font-size: 0.6rem;
+    }
+
+    .download-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-download-action {
+        width: 100%;
+        padding: 0.875rem 1.25rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+    .btn-download-outline {
+        background: rgba(108, 117, 125, 0.08);
+        border-color: #6c757d;
+        color: #6c757d;
+    }
+
+    .btn-download-outline:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+    }
+
+    .btn-download-success {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        color: white;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-download-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(40, 167, 69, 0.4);
+        color: white;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .main-dashboard-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .hours-value {
+            font-size: 2.25rem;
+        }
+
+        .hours-stats-card,
+        .service-status-card {
+            margin-bottom: 1.5rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .main-dashboard-header {
+            padding: 1.5rem;
+        }
+
+        .main-dashboard-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .hours-stats-card,
+        .service-status-body {
+            padding: 1.5rem;
+        }
+
+        .hours-icon {
+            width: 70px;
+            height: 70px;
+            font-size: 1.75rem;
+        }
+
+        .hours-value {
+            font-size: 2rem;
+        }
+
+        .service-status-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .project-info-item {
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .project-info-label {
+            min-width: auto;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .main-dashboard-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .main-dashboard-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .main-dashboard-header p {
+            font-size: 0.9rem;
+        }
+
+        .hours-stats-card {
+            padding: 1.25rem;
+        }
+
+        .hours-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .hours-label {
+            font-size: 0.85rem;
+        }
+
+        .hours-value {
+            font-size: 1.75rem;
+        }
+
+        .progress-custom {
+            height: 24px;
+        }
+
+        .service-status-header {
+            padding: 1.25rem;
+        }
+
+        .service-status-header h5 {
+            font-size: 1rem;
+        }
+
+        .service-status-body {
+            padding: 1.25rem;
+        }
+
+        .empty-status-icon {
+            width: 80px;
+            height: 80px;
+            font-size: 2rem;
+        }
+
+        .empty-status-text {
+            font-size: 0.9rem;
+        }
+
+        .btn-explore-catalog {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .project-info-alert {
+            padding: 1.25rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="main-dashboard-header">
+                <h2>
+                    <i class="fas fa-tachometer-alt"></i>
+                    Panel de Estudiante
+                </h2>
+                <p>Gestiona tu proceso de servicio social de 500 horas.</p>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-12">
+            <div class="hours-stats-card">
+                <div class="hours-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="hours-label">Horas Acumuladas</div>
+                <div class="hours-value">
+                    <span>{{ progress.total_horas }}</span>
+                    <span class="hours-divider">/</span>
+                    <span class="hours-total">500</span>
+                </div>
+                <div class="progress-wrapper">
+                    {{ render_progress_bar(progress.porcentaje_total, progress.bimestre_actual, size='large') }}
+
+                    <div class="mt-3 text-center">
+                        <small class="text-muted d-block">Estatus: <strong>{{ progress.estatus_global
+                                }}</strong></small>
+                        {% if progress.total_horas < 500 %} <small class="text-primary d-block mt-1">
+                            <i class="fas fa-info-circle"></i>
+                            Faltan <strong>{{ progress.horas_faltantes_bimestre }}</strong> hrs para {{ 'liberación' if
+                            progress.bimestre_actual == 3 else 'siguiente hito' }}
+                            </small>
+                            {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8 col-md-12">
+            <div class="service-status-card">
+                <div class="service-status-header">
+                    <h5>
+                        <i class="fas fa-clipboard-check"></i>
+                        Estado de mi Servicio Social
+                    </h5>
+                </div>
+                <div class="service-status-body">
+                    {% set active_req = current_user.requests[0] if current_user.requests else None %}
+
+                    {% if not active_req %}
+                    <div class="empty-status-state">
+                        <div class="empty-status-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <p class="empty-status-text">
+                            No tienes una solicitud activa.<br>¡Explora los proyectos disponibles y comienza tu servicio
+                            social!
+                        </p>
+                        <a href="{{ url_for('auth.project_catalog') }}" class="btn-explore-catalog">
+                            <i class="fas fa-search"></i>
+                            Ver Catálogo de Proyectos
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="project-info-alert">
+                        <div class="project-info-row">
+                            <div class="project-info-item">
+                                <span class="project-info-label">Proyecto:</span>
+                                <span class="project-info-value">{{ active_req.project.name }}</span>
+                            </div>
+                            <div class="project-info-item">
+                                <span class="project-info-label">Estatus:</span>
+                                <span class="status-badge-inline">
+                                    <i class="fas fa-circle"></i>
+                                    {{ active_req.status.value | upper }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="download-actions">
+                        <a href="{{ url_for('auth.download_solicitud') }}"
+                            class="btn-download-action btn-download-outline">
+                            <i class="fas fa-file-download"></i>
+                            Descargar Oficio de Solicitud
+                        </a>
+
+                        {% if active_req.status.value in ['en_proceso', 'aprobado'] %}
+                        <a href="{{ url_for('auth.download_acceptance') }}"
+                            class="btn-download-action btn-download-success">
+                            <i class="fas fa-certificate"></i>
+                            Descargar Oficio de Aceptación
+                        </a>
+                        {% endif %}
+
+                        {% if active_req.reporte_final and active_req.reporte_final.estado == 'Aprobado' %}
+                        <a href="{{ url_for('auth.descargar_reporte_final', id=active_req.reporte_final.id) }}"
+                            class="btn-download-action btn-download-success"
+                            style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);">
+                            <i class="fas fa-file-word"></i>
+                            Descargar Reporte Final
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

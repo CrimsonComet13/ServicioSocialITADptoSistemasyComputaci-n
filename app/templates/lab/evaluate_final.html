@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .eval-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .data-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+    }
+
+    .criteria-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .rating-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .rating-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid #dee2e6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .rating-input:checked+.rating-btn {
+        background: var(--ita-blue, #1b396a);
+        color: white;
+        border-color: var(--ita-blue, #1b396a);
+        transform: scale(1.1);
+    }
+
+    .btn-approve {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 700;
+        width: 100%;
+    }
+</style>
+
+<div class="container pb-5">
+    <div class="eval-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2><i class="fas fa-clipboard-check text-success me-2"></i>Evaluación de Reporte Final</h2>
+            <p class="text-muted mb-0">Alumno: <strong>{{ reporte.service_request.student.full_name }}</strong></p>
+        </div>
+        <div>
+            <a href="{{ url_for('auth.descargar_reporte_final', id=reporte.id) }}" class="btn btn-outline-primary">
+                <i class="fas fa-file-word me-1"></i> Descargar DOCX
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Columna Izquierda: Información del Alumno -->
+        <div class="col-lg-7">
+            <div class="data-card">
+                <h5 class="text-primary mb-3">Reflexión y Resultados</h5>
+
+                <div class="mb-3">
+                    <label class="fw-bold small text-muted">Presentación</label>
+                    <div class="p-2 bg-light rounded">{{ reporte.presentacion }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold small text-muted">Aprendizaje</label>
+                    <div class="p-2 bg-light rounded">{{ reporte.aprendizaje }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="fw-bold small text-muted">Beneficio Social</label>
+                    <div class="p-2 bg-light rounded">{{ reporte.beneficio }}</div>
+                </div>
+            </div>
+
+            <div class="data-card">
+                <h5 class="text-primary mb-3">Actividades Reportadas</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr class="table-light">
+                                <th>Descripción</th>
+                                <th>Logro</th>
+                                <th>Evidencia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for act in actividades %}
+                            <tr>
+                                <td>{{ act.desc }}</td>
+                                <td>{{ act.logro }}</td>
+                                <td>
+                                    {% if act.evid %}
+                                    <a href="#" class="text-decoration-none"><i class="fas fa-link me-1"></i>Ver</a>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="data-card">
+                <h5 class="text-info mb-3">Autoevaluación del Alumno</h5>
+                <div class="row text-center">
+                    {% for i in range(1, 9) %}
+                    <div class="col-3 mb-2">
+                        <div class="border rounded p-2">
+                            <small class="d-block text-muted">P.{{ i }}</small>
+                            <strong>{{ getattr(reporte, 'auto_est_' ~ i) }}</strong>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Formulario de Evaluación -->
+        <div class="col-lg-5">
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="data-card border-top border-4 border-success">
+                    <h5 class="text-success mb-4">Criterios de Evaluación</h5>
+                    <p class="small text-muted mb-4">Califique de 0 (Insuficiente) a 4 (Excelente).</p>
+
+                    {% set criterios = [
+                    "Cumplimiento de objetivos y metas.",
+                    "Calidad del trabajo realizado.",
+                    "Creatividad e iniciativa.",
+                    "Responsabilidad y disciplina.",
+                    "Relaciones humanas y trabajo en equipo.",
+                    "Capacidad de análisis y solución de problemas.",
+                    "Aportación al programa/proyecto."
+                    ] %}
+
+                    {% for criterio in criterios %}
+                    {% set row_idx = loop.index %}
+                    <div class="criteria-row">
+                        <div class="small fw-bold pe-2" style="max-width: 60%;">{{ row_idx }}. {{ criterio }}</div>
+                        <div class="rating-group">
+                            {% for val in range(5) %}
+                            <label>
+                                <input type="radio" class="d-none rating-input" name="eval_resp_{{ row_idx }}"
+                                    value="{{ val }}" required {% if getattr(reporte, 'eval_resp_' ~ row_idx)==val
+                                    %}checked{% endif %}>
+                                <div class="rating-btn">{{ val }}</div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="data-card">
+                    <h5 class="text-primary mb-3">Cierre Evaluación</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Observaciones</label>
+                        <textarea class="form-control" name="observaciones_resp"
+                            rows="3">{{ reporte.observaciones_resp or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Calificación Final (Numérica)</label>
+                        <input type="number" step="0.1"
+                            class="form-control form-control-lg text-center fw-bold text-success"
+                            name="calificacion_final"
+                            value="{{ reporte.calificacion_final if reporte.calificacion_final else 0 }}" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-approve">
+                        <i class="fas fa-check-circle me-2"></i> Aprobar Reporte Final
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

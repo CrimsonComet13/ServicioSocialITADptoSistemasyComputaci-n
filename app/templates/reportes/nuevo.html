@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Nuevo Reporte Bimestral (ITA-VI-SS-FO-02)</h2>
+    <form action="{{ url_for('auth.enviar_reporte') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label>Reporte No.</label>
+                <select name="numero_reporte" class="form-select" required>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label>Del día (Inicio):</label>
+                <input type="date" name="inicio" class="form-control" required>
+            </div>
+            <div class="col-md-5">
+                <label>Al día (Fin):</label>
+                <input type="date" name="fin" class="form-control" required>
+            </div>
+        </div>
+
+        <h4>Actividades Realizadas</h4>
+        {% for i in range(1, 9) %}
+        <div class="mb-2">
+            <label>{{ i }}.</label>
+            <input type="text" name="actividad_{{ i }}" class="form-control" placeholder="Descripción de la actividad">
+        </div>
+        {% endfor %}
+
+        <h4 class="mt-4">Autoevaluación del Estudiante (0: Insuficiente - 4: Excelente)</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Criterio</th>
+                    <th>0</th>
+                    <th>1</th>
+                    <th>2</th>
+                    <th>3</th>
+                    <th>4</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set preguntas = [
+                "¿Consideras importante la realización del Servicio Social?",
+                "¿Actividades pertinentes a los fines del servicio?",
+                "¿Contribuyen a tu formación integral?",
+                "¿Contribuiste en actividades de beneficio social?",
+                "¿Contribuiste en protección al medio ambiente?",
+                "¿Competencias adquiridas ayudaron a las actividades?",
+                "¿Factible continuar como Residencia Profesional?",
+                "¿Recomendarías la dependencia?"
+                ] %}
+                {% for pregunta in preguntas %}
+                <tr>
+                    <td>{{ pregunta }}</td>
+                    {% for v in range(5) %}
+                    <td class="text-center"><input type="radio" name="auto_{{ loop.index }}" value="{{ v }}" required>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <textarea name="obs_est" class="form-control mb-3" placeholder="Observaciones del estudiante"></textarea>
+        <button type="submit" class="btn btn-success">Enviar Reporte</button>
+    </form>
+</div>
+{% endblock %}

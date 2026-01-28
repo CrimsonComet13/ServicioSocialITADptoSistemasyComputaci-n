@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .reports-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .reports-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .reports-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .btn-new-report {
+        padding: 0.875rem 1.75rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        white-space: nowrap;
+    }
+
+    .btn-new-report:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(40, 167, 69, 0.4);
+        color: white;
+    }
+
+    .reports-table-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 20px;
+    }
+
+    .reports-table {
+        margin: 0;
+        width: 100%;
+        background: transparent;
+    }
+
+    .reports-table thead {
+        background: linear-gradient(135deg, rgba(27, 57, 106, 0.08) 0%, rgba(27, 57, 106, 0.05) 100%);
+    }
+
+    .reports-table thead th {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        white-space: nowrap;
+    }
+
+    .reports-table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .reports-table tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .reports-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .reports-table tbody td {
+        padding: 1.25rem 1.5rem;
+        vertical-align: middle;
+        color: #495057;
+    }
+
+    .report-number {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .report-number i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.9rem;
+    }
+
+    .period-text {
+        color: #495057;
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+
+    .hours-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        background: linear-gradient(135deg, rgba(23, 162, 184, 0.15) 0%, rgba(23, 162, 184, 0.1) 100%);
+        color: #0c5460;
+        border: 2px solid rgba(23, 162, 184, 0.3);
+    }
+
+    .hours-badge i {
+        font-size: 0.85rem;
+    }
+
+    .status-badge-custom {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1.1rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+    }
+
+    .status-badge-custom i {
+        font-size: 0.6rem;
+    }
+
+    .status-pending {
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 193, 7, 0.1) 100%);
+        color: #856404;
+        border: 2px solid rgba(255, 193, 7, 0.3);
+    }
+
+    .status-validated {
+        background: linear-gradient(135deg, rgba(40, 167, 69, 0.15) 0%, rgba(40, 167, 69, 0.1) 100%);
+        color: #155724;
+        border: 2px solid rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-print-report {
+        padding: 0.6rem 1.1rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        background: rgba(220, 53, 69, 0.1);
+        border: 2px solid #dc3545;
+        color: #dc3545;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
+    }
+
+    .btn-print-report:hover {
+        background: #dc3545;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    .btn-pending-disabled {
+        padding: 0.6rem 1.1rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        background: rgba(108, 117, 125, 0.08);
+        border: 2px solid rgba(108, 117, 125, 0.2);
+        color: #6c757d;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .empty-state-reports {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+
+    .empty-reports-icon {
+        font-size: 4.5rem;
+        color: #ddd;
+        margin-bottom: 1.5rem;
+        opacity: 0.5;
+    }
+
+    .empty-reports-text {
+        color: #6c757d;
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .reports-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .reports-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .btn-new-report {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .reports-header {
+            padding: 1.5rem;
+        }
+
+        .reports-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .reports-table thead th,
+        .reports-table tbody td {
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Convertir tabla en cards en móvil */
+        .reports-table thead {
+            display: none;
+        }
+
+        .reports-table tbody {
+            display: block;
+        }
+
+        .reports-table tbody tr {
+            display: block;
+            background: white;
+            border-radius: 12px;
+            margin: 1rem;
+            padding: 1.25rem;
+            border: 1px solid rgba(27, 57, 106, 0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .reports-table tbody td {
+            display: block;
+            padding: 0.75rem 0;
+            border: none;
+            text-align: left !important;
+        }
+
+        .reports-table tbody td:before {
+            content: attr(data-label);
+            font-weight: 700;
+            color: var(--ita-blue, #1b396a);
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .reports-table tbody td:first-child {
+            padding-top: 0;
+        }
+
+        .reports-table tbody td:last-child {
+            padding-bottom: 0;
+            margin-top: 0.5rem;
+        }
+
+        .btn-print-report,
+        .btn-pending-disabled {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .reports-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .reports-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .btn-new-report {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .empty-state-reports {
+            padding: 3rem 1.5rem;
+        }
+
+        .empty-reports-icon {
+            font-size: 3.5rem;
+        }
+
+        .empty-reports-text {
+            font-size: 1rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="reports-header">
+        <h2>
+            <i class="fas fa-file-alt"></i>
+            Seguimiento de Reportes Bimestrales
+        </h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('auth.student_final_report') }}" class="btn-new-report"
+                style="background: linear-gradient(135deg, #ffc107 0%, #ffdb4d 100%); color: #856404;">
+                <i class="fas fa-flag-checkered"></i>
+                Reporte Final
+            </a>
+            <a href="{{ url_for('auth.nuevo_reporte') }}" class="btn-new-report">
+                <i class="fas fa-plus-circle"></i>
+                Generar Nuevo Reporte
+            </a>
+        </div>
+    </div>
+
+    <div class="reports-table-card">
+        <div class="table-wrapper">
+            <table class="reports-table">
+                <thead>
+                    <tr>
+                        <th>Bimestre</th>
+                        <th>Periodo Reportado</th>
+                        <th>Horas</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reporte in reportes %}
+                    <tr>
+                        <td data-label="Bimestre">
+                            <div class="report-number">
+                                <i class="fas fa-bookmark"></i>
+                                Reporte No. {{ reporte.numero_reporte }}
+                            </div>
+                        </td>
+                        <td data-label="Periodo Reportado">
+                            <span class="period-text">
+                                {{ reporte.fecha_inicio.strftime('%d/%b') }} - {{ reporte.fecha_fin.strftime('%d/%b/%Y')
+                                }}
+                            </span>
+                        </td>
+                        <td data-label="Horas">
+                            <span class="hours-badge">
+                                <i class="fas fa-clock"></i>
+                                + {{ reporte.horas_bimestre }} hrs
+                            </span>
+                        </td>
+                        <td data-label="Estado">
+                            {% if reporte.estado == 'Pendiente' %}
+                            <span class="status-badge-custom status-pending">
+                                <i class="fas fa-circle"></i>
+                                En revisión
+                            </span>
+                            {% elif reporte.estado in ['Aprobado', 'Evaluado', 'Validado'] %}
+                            <span class="status-badge-custom status-validated">
+                                <i class="fas fa-circle"></i>
+                                Validado
+                            </span>
+                            {% else %}
+                            <span class="status-badge-custom bg-secondary text-white">
+                                <i class="fas fa-circle"></i>
+                                {{ reporte.estado }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Acciones">
+                            {% if reporte.estado in ['Aprobado', 'Evaluado', 'Validado'] %}
+                            <a href="{{ url_for('auth.descargar_reporte_bimestral', id=reporte.id) }}"
+                                class="btn-print-report">
+                                <i class="fas fa-file-word"></i>
+                                Descargar DOCX
+                            </a>
+                            {% else %}
+                            <button class="btn-pending-disabled" disabled>
+                                <i class="fas fa-hourglass-half"></i>
+                                Pendiente
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state-reports">
+                                <div class="empty-reports-icon">
+                                    <i class="fas fa-inbox"></i>
+                                </div>
+                                <p class="empty-reports-text">
+                                    Aún no has enviado reportes bimestrales.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

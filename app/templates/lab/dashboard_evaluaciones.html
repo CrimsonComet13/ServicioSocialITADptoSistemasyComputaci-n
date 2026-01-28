@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .evaluations-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .evaluations-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .evaluations-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .reports-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 450px), 1fr));
+        gap: 1.5rem;
+    }
+
+    .report-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .report-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 5px;
+        height: 100%;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        transform: scaleY(0);
+        transform-origin: top;
+        transition: transform 0.4s ease;
+    }
+
+    .report-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
+    }
+
+    .report-card:hover::before {
+        transform: scaleY(1);
+    }
+
+    .report-card-body {
+        padding: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .report-info {
+        flex: 1;
+    }
+
+    .student-name {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-bottom: 1rem;
+        line-height: 1.3;
+    }
+
+    .report-details {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .detail-item:hover {
+        background: rgba(102, 126, 234, 0.1);
+        transform: translateX(5px);
+    }
+
+    .detail-icon {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1rem;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    .detail-text {
+        color: #495057;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    .detail-text strong {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+    }
+
+    .report-action {
+        display: flex;
+        align-items: center;
+    }
+
+    .btn-evaluate {
+        padding: 0.875rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .btn-evaluate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    .btn-evaluate:active {
+        transform: translateY(0);
+    }
+
+    .empty-state {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 5rem 2rem;
+        text-align: center;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-state-icon {
+        font-size: 5rem;
+        color: #28a745;
+        margin-bottom: 1.5rem;
+        opacity: 0.8;
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+
+        50% {
+            transform: scale(1.05);
+            opacity: 1;
+        }
+    }
+
+    .empty-state-text {
+        color: #495057;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    .empty-state-subtext {
+        color: #6c757d;
+        font-size: 1rem;
+        margin-top: 0.5rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .evaluations-header {
+            padding: 1.5rem;
+        }
+
+        .evaluations-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .reports-grid {
+            gap: 1.25rem;
+        }
+
+        .report-card-body {
+            padding: 1.75rem;
+        }
+
+        .student-name {
+            font-size: 1.1rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .evaluations-header {
+            padding: 1.5rem;
+        }
+
+        .evaluations-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .report-card-body {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1.25rem;
+        }
+
+        .report-action {
+            width: 100%;
+        }
+
+        .btn-evaluate {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .evaluations-header {
+            padding: 1.25rem;
+        }
+
+        .evaluations-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .reports-grid {
+            gap: 1rem;
+        }
+
+        .report-card-body {
+            padding: 1.5rem;
+        }
+
+        .student-name {
+            font-size: 1.05rem;
+        }
+
+        .detail-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+            padding: 0.75rem;
+        }
+
+        .empty-state {
+            padding: 3rem 1.5rem;
+        }
+
+        .empty-state-icon {
+            font-size: 3.5rem;
+        }
+
+        .empty-state-text {
+            font-size: 1.1rem;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .evaluations-header {
+            padding: 1rem;
+        }
+
+        .evaluations-header h2 {
+            font-size: 1.1rem;
+        }
+
+        .report-card-body {
+            padding: 1.25rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="evaluations-header">
+        <h2>
+            <i class="fas fa-clipboard-check"></i>
+            Evaluaciones Pendientes
+        </h2>
+    </div>
+
+    {% if reportes %}
+    <div class="reports-grid">
+        {% for reporte in reportes %}
+        <div class="report-card">
+            <div class="report-card-body">
+                <div class="report-info">
+                    <h5 class="student-name">{{ reporte.service_request.student.full_name }}</h5>
+                    <div class="report-details">
+                        <div class="detail-item">
+                            <i class="fas fa-file-alt detail-icon"></i>
+                            <span class="detail-text">Reporte <strong>#{{ reporte.numero_reporte }}</strong></span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-clock detail-icon"></i>
+                            <span class="detail-text">Horas: <strong>{{ reporte.horas_bimestre }}</strong></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="report-action">
+                    <a href="{{ url_for('auth.descargar_reporte_bimestral', id=reporte.id) }}" class="btn-evaluate"
+                        style="margin-right: 0.5rem; background: #6c757d;">
+                        <i class="fas fa-file-word"></i>
+                        Descargar
+                    </a>
+                    <a href="{{ url_for('auth.evaluar_reporte', id=reporte.id) }}" class="btn-evaluate">
+                        <i class="fas fa-edit"></i>
+                        Evaluar
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="empty-state-text">
+            ¡Todo al día!
+        </div>
+        <div class="empty-state-subtext">
+            No hay reportes pendientes por evaluar.
+        </div>
+    </div>
+    {% endif %}
+
+
+    {% if reportes_finales %}
+    <h3 class="mt-5 mb-4 text-primary"><i class="fas fa-flag-checkered me-2"></i>Reportes Finales Pendientes</h3>
+    <div class="reports-grid">
+        {% for reporte in reportes_finales %}
+        <div class="report-card border-warning">
+            <div class="report-card-body">
+                <div class="report-info">
+                    <h5 class="student-name">{{ reporte.service_request.student.full_name }}</h5>
+                    <div class="report-details">
+                        <div class="detail-item bg-light">
+                            <i class="fas fa-graduation-cap detail-icon text-warning"></i>
+                            <span class="detail-text"><strong>Reporte Final</strong></span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-project-diagram detail-icon"></i>
+                            <span class="detail-text">{{ reporte.service_request.project.name }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="report-action">
+                    <a href="{{ url_for('auth.descargar_reporte_final', id=reporte.id) }}" class="btn-evaluate"
+                        style="margin-right: 0.5rem; background: #6c757d;">
+                        <i class="fas fa-file-word"></i>
+                        Descargar
+                    </a>
+                    <a href="{{ url_for('auth.lab_chief_final_report', id=reporte.id) }}" class="btn-evaluate"
+                        style="background: linear-gradient(135deg, #ffc107 0%, #ffdb4d 100%); color: #856404;">
+                        <i class="fas fa-star"></i>
+                        Calificar
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

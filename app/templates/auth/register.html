@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Estudiante - Servicio Social ITA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --ita-blue: #1b396a;
+            --ita-blue-light: #2d4a7c;
+            --ita-gold: #b2945d;
+            --ita-gold-light: #c4a66d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveBackground 20s linear infinite;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        @keyframes moveBackground {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        .register-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 600px;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .register-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .register-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--ita-blue) 0%, var(--ita-gold) 50%, var(--ita-blue) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .logo-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 0;
+        }
+
+        .logo-container img {
+            width: 80%;
+            max-width: 350px;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .register-title {
+            color: var(--ita-blue);
+            font-weight: 700;
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .register-subtitle {
+            color: #6c757d;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-label {
+            color: var(--ita-blue);
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-label i {
+            color: var(--ita-gold);
+            width: 20px;
+            text-align: center;
+        }
+
+        .input-group-custom {
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+
+        .form-control,
+        .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            padding-left: 2.75rem;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--ita-blue);
+            box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+            background: white;
+            outline: none;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-size: 1rem;
+            Pointer-events: none;
+            transition: color 0.3s ease;
+            z-index: 5;
+        }
+
+        .form-control:focus+.input-icon,
+        .form-select:focus+.input-icon {
+            color: var(--ita-blue);
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 0.875rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            background: linear-gradient(135deg, var(--ita-blue) 0%, var(--ita-blue-light) 100%);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            cursor: pointer;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(27, 57, 106, 0.4);
+            background: linear-gradient(135deg, var(--ita-gold) 0%, var(--ita-gold-light) 100%);
+        }
+
+        .footer-links {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .footer-links a {
+            color: var(--ita-blue);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 576px) {
+            .register-card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="register-wrapper">
+        <div class="register-card">
+            <div class="logo-section">
+                <div class="text-center mb-4">
+                    <img src="{{ url_for('static', filename='img/logo_ITA.png') }}" alt="Logo Institucional"
+                        style="width: 80%; max-width: 350px; height: auto;">
+                </div>
+                <h4 class="register-title">Registro de Estudiante</h4>
+                <p class="register-subtitle">Servicio Social - Departamento de Sistemas</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert"
+                style="border-radius: 12px; font-size: 0.9rem;">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row">
+                    <div class="col-md-12">
+                        <label class="form-label"><i class="fas fa-user"></i> Nombre Completo</label>
+                        <div class="input-group-custom">
+                            <input type="text" name="full_name" class="form-control" placeholder="Apellidos y Nombres"
+                                required>
+                            <i class="fas fa-user input-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-id-card"></i> Número de Control</label>
+                        <div class="input-group-custom">
+                            <input type="text" name="control_number" class="form-control" placeholder="NC de 8 dígitos"
+                                required>
+                            <i class="fas fa-id-card input-icon"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-graduation-cap"></i> Carrera</label>
+                        <div class="input-group-custom">
+                            <select name="career" class="form-select" required>
+                                <option value="" disabled selected>Selecciona tu carrera</option>
+                                <option value="Ingeniería en Sistemas Computacionales">Ing. en Sistemas Computacionales
+                                </option>
+                                <option value="Ingeniería en Tecnologías de la Información">Ing. en Tecnologías de la
+                                    Información</option>
+                            </select>
+                            <i class="fas fa-graduation-cap input-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-map-marker-alt"></i> Municipio</label>
+                        <div class="input-group-custom">
+                            <input type="text" name="municipality" class="form-control" placeholder="Ej: Aguascalientes"
+                                required>
+                            <i class="fas fa-map-marker-alt input-icon"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><i class="fas fa-globe"></i> Estado</label>
+                        <div class="input-group-custom">
+                            <input type="text" name="state" class="form-control" placeholder="Ej: Aguascalientes"
+                                required>
+                            <i class="fas fa-globe input-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <label class="form-label"><i class="fas fa-envelope"></i> Correo Electrónico</label>
+                        <div class="input-group-custom">
+                            <input type="email" name="email" class="form-control" placeholder="tu_correo@dominio.com"
+                                required>
+                            <i class="fas fa-envelope input-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <label class="form-label"><i class="fas fa-lock"></i> Contraseña</label>
+                        <div class="input-group-custom">
+                            <input type="password" name="password" class="form-control"
+                                placeholder="Mínimo 6 caracteres" required>
+                            <i class="fas fa-lock input-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-register">
+                    <i class="fas fa-user-plus"></i>
+                    Registrarse
+                </button>
+            </form>
+
+            <div class="footer-links">
+                ¿Ya tienes una cuenta? <a href="{{ url_for('auth.login') }}">Inicia sesión aquí</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

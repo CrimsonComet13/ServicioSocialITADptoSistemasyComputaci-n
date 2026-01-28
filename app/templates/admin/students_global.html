@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+{% from "macros/progress.html" import render_progress_bar %}
+{% block content %}
+<style>
+    .directory-container {
+        width: 100%;
+        margin: 0;
+        padding: 0 1.5rem;
+    }
+
+    .directory-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .directory-header h1 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .directory-header h1 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .search-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+    }
+
+    .search-card:hover {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .search-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.5rem 2rem;
+    }
+
+    .search-form {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .search-input-group {
+        position: relative;
+    }
+
+    .search-input {
+        width: 100%;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 12px;
+        padding: 0.875rem 1rem 0.875rem 2.875rem;
+        font-size: 1rem;
+        background: rgba(255, 255, 255, 0.95);
+        transition: all 0.3s ease;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 1.25rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #adb5bd;
+        pointer-events: none;
+    }
+
+    .search-input:focus {
+        border-color: var(--ita-gold, #b2945d);
+        box-shadow: 0 0 0 0.2rem rgba(178, 148, 93, 0.25);
+        background: white;
+        outline: none;
+    }
+
+    .filter-options {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 0.75rem 1.25rem;
+        border-radius: 12px;
+        color: white;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+    }
+
+    .filter-options:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-search {
+        padding: 0.875rem 1.75rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(178, 148, 93, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+
+    .btn-search:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(178, 148, 93, 0.4);
+        background: linear-gradient(135deg, #c4a66d 0%, var(--ita-gold, #b2945d) 100%);
+        color: white;
+    }
+
+    .table-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        margin-bottom: 3rem;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        padding: 0;
+    }
+
+    .students-table {
+        margin: 0;
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .students-table thead {
+        background: rgba(27, 57, 106, 0.05);
+    }
+
+    .students-table thead th {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 2px solid rgba(27, 57, 106, 0.1);
+        white-space: nowrap;
+    }
+
+    .students-table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .students-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.4);
+    }
+
+    .students-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .students-table tbody td {
+        padding: 1.25rem 1.5rem;
+        vertical-align: middle;
+        color: #495057;
+    }
+
+    .control-number {
+        font-weight: 700;
+        color: var(--ita-blue, #1b396a);
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 0.95rem;
+    }
+
+    .student-name {
+        font-weight: 600;
+        color: #2d3436;
+        font-size: 0.95rem;
+    }
+
+    .career-text {
+        color: #636e72;
+        font-size: 0.875rem;
+    }
+
+    .project-name {
+        color: #2d3436;
+        font-weight: 500;
+        font-size: 0.875rem;
+        max-width: 250px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .no-project {
+        color: #b2bec3;
+        font-style: italic;
+        font-size: 0.875rem;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .status-badge i {
+        font-size: 0.5rem;
+    }
+
+    .status-badge.pending {
+        background: #fff9db;
+        color: #f08c00;
+        border-color: #ffe066;
+    }
+
+    .status-badge.verified {
+        background: #e3fafc;
+        color: #0c8599;
+        border-color: #99e9f2;
+    }
+
+    .status-badge.in-process {
+        background: #edf2ff;
+        color: #364fc7;
+        border-color: #bac8ff;
+    }
+
+    .status-badge.finished,
+    .status-badge.aprobado {
+        background: #ebfbee;
+        color: #2b8a3e;
+        border-color: #b2f2bb;
+    }
+
+    .status-badge.inactive {
+        background: #f1f3f5;
+        color: #495057;
+        border-color: #dee2e6;
+    }
+
+    .progress-wrapper {
+        min-width: 140px;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .search-form {
+            grid-template-columns: 1fr auto;
+        }
+
+        .filter-options {
+            grid-column: span 2;
+        }
+
+        .directory-header {
+            padding: 1.5rem;
+        }
+
+        .directory-header h1 {
+            font-size: 1.5rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .search-form {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-options,
+        .btn-search {
+            grid-column: span 1;
+            justify-content: center;
+        }
+
+        .directory-header h1 {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .directory-container {
+            padding: 0 0.5rem;
+        }
+
+        .directory-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .search-header {
+            padding: 1.25rem;
+        }
+
+        /* Card layout for mobile */
+        .students-table thead {
+            display: none;
+        }
+
+        .students-table tbody tr {
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem;
+            gap: 0.75rem;
+            background: white;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .students-table tbody td {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0;
+            text-align: right;
+        }
+
+        .students-table tbody td::before {
+            content: attr(data-label);
+            font-weight: 700;
+            color: var(--ita-blue);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            text-align: left;
+        }
+
+        .project-name {
+            max-width: 180px;
+        }
+    }
+</style>
+
+<div class="directory-container py-4">
+    <div class="directory-header">
+        <h1>
+            <i class="fas fa-users-viewfinder"></i>
+            Directorio Global de Alumnos
+        </h1>
+    </div>
+
+    <!-- Search Card -->
+    <div class="search-card">
+        <div class="search-header">
+            <form action="{{ url_for('auth.admin_students_global') }}" method="GET" class="search-form">
+                <div class="search-input-group">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" name="search" class="search-input" placeholder="Nombre o número de control..."
+                        value="{{ request.args.get('search', '') }}">
+                </div>
+
+                <button class="btn-search" type="submit">
+                    <span>Buscar</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="table-card">
+        <div class="table-wrapper">
+            <table class="students-table">
+                <thead>
+                    <tr>
+                        <th>No. Control</th>
+                        <th>Nombre</th>
+                        <th>Carrera</th>
+                        <th>Proyecto Actual</th>
+                        <th>Estatus</th>
+                        <th>Horas Acum.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td data-label="No. Control">
+                            <div class="control-number">{{ student.control_number }}</div>
+                        </td>
+                        <td data-label="Nombre">
+                            <div class="student-name">{{ student.full_name }}</div>
+                        </td>
+                        <td data-label="Carrera">
+                            <div class="career-text">{{ student.career or 'N/A' }}</div>
+                        </td>
+                        <td data-label="Proyecto">
+                            {% if student.requests %}
+                            <div class="project-name" title="{{ student.requests[-1].project.name }}">
+                                {{ student.requests[-1].project.name }}
+                            </div>
+                            {% else %}
+                            <div class="no-project">Sin proyecto</div>
+                            {% endif %}
+                        </td>
+                        <td data-label="Estatus">
+                            {% if student.requests %}
+                            {% set status = student.requests[-1].status.value %}
+                            {% if status == 'pendiente' %}
+                            <span class="status-badge pending">
+                                <i class="fas fa-clock"></i>
+                                Pendiente
+                            </span>
+                            {% elif status == 'aprobada_depto' %}
+                            <span class="status-badge verified">
+                                <i class="fas fa-check-double"></i>
+                                Verificado
+                            </span>
+                            {% elif status == 'en_proceso' %}
+                            <span class="status-badge in-process">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                En Proceso
+                            </span>
+                            {% elif status == 'finalizado' or status == 'aprobado' %}
+                            <span class="status-badge finished">
+                                <i class="fas fa-graduation-cap"></i>
+                                Completado
+                            </span>
+                            {% else %}
+                            <span class="status-badge inactive">
+                                <i class="fas fa-user-slash"></i>
+                                {{ status }}
+                            </span>
+                            {% endif %}
+                            {% else %}
+                            <span class="status-badge inactive">
+                                <i class="fas fa-user-slash"></i>
+                                Inactivo
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Progreso">
+                            <div class="progress-wrapper">
+                                {{ render_progress_bar(student.progress.porcentaje_total,
+                                student.progress.bimestre_actual, size='mini') }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

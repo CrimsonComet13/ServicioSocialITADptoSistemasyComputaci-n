@@ -1,0 +1,603 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .management-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .management-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .management-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .form-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        margin-bottom: 2rem;
+        height: 100%;
+    }
+
+    .form-card:hover {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-header-custom {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .card-header-custom h5 {
+        color: white;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .card-header-custom i {
+        font-size: 1.25rem;
+    }
+
+    .card-body-custom {
+        padding: 2rem;
+    }
+
+    .form-group-custom {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label-custom {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label-custom i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1rem;
+    }
+
+    .form-control-custom,
+    .form-select-custom {
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .form-control-custom:focus,
+    .form-select-custom:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .form-control-custom::placeholder {
+        color: #adb5bd;
+    }
+
+    textarea.form-control-custom {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 1rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1.05rem;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(40, 167, 69, 0.4);
+        background: linear-gradient(135deg, #20c997 0%, #28a745 100%);
+        color: white;
+    }
+
+    .btn-submit:active {
+        transform: translateY(0);
+    }
+
+    .requests-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .requests-card:hover {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-header-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .card-header-warning h5 {
+        color: #664d03;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .card-header-warning i {
+        font-size: 1.25rem;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .requests-table {
+        margin: 0;
+        width: 100%;
+    }
+
+    .requests-table thead th {
+        background: rgba(27, 57, 106, 0.05);
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        white-space: nowrap;
+    }
+
+    .requests-table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .requests-table tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .requests-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .requests-table tbody td {
+        padding: 1.25rem 1.5rem;
+        vertical-align: middle;
+        color: #495057;
+    }
+
+    .student-name {
+        font-weight: 600;
+        color: var(--ita-blue, #1b396a);
+    }
+
+    .project-name {
+        font-weight: 500;
+        color: #495057;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-action {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+    }
+
+    .btn-accept {
+        background: rgba(40, 167, 69, 0.1);
+        border-color: #28a745;
+        color: #28a745;
+    }
+
+    .btn-accept:hover {
+        background: #28a745;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-reject {
+        background: rgba(220, 53, 69, 0.1);
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    .btn-reject:hover {
+        background: #dc3545;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    .empty-state {
+        padding: 3rem 2rem;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        font-size: 3.5rem;
+        color: #ddd;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state-text {
+        color: #6c757d;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .inline-form {
+        display: inline;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .management-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .card-body-custom {
+            padding: 1.5rem;
+        }
+
+        .requests-table thead th,
+        .requests-table tbody td {
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .management-header {
+            padding: 1.5rem;
+        }
+
+        .management-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .card-header-custom h5,
+        .card-header-warning h5 {
+            font-size: 1rem;
+        }
+
+        .form-card,
+        .requests-card {
+            margin-bottom: 1.5rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .management-header {
+            padding: 1.25rem;
+        }
+
+        .management-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .card-header-custom,
+        .card-header-warning {
+            padding: 1.25rem;
+        }
+
+        .card-body-custom {
+            padding: 1.25rem;
+        }
+
+        /* Convertir tabla en cards en móvil */
+        .requests-table thead {
+            display: none;
+        }
+
+        .requests-table tbody {
+            display: block;
+        }
+
+        .requests-table tbody tr {
+            display: block;
+            background: white;
+            border-radius: 12px;
+            margin: 1rem;
+            padding: 1.25rem;
+            border: 1px solid rgba(27, 57, 106, 0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .requests-table tbody td {
+            display: block;
+            padding: 0.75rem 0;
+            border: none;
+        }
+
+        .requests-table tbody td:first-child {
+            padding-top: 0;
+        }
+
+        .requests-table tbody td:last-child {
+            padding-bottom: 0;
+            margin-top: 0.5rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn-action {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .empty-state {
+            padding: 2rem 1rem;
+        }
+
+        .empty-state-icon {
+            font-size: 2.5rem;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .management-header {
+            padding: 1rem;
+        }
+
+        .management-header h2 {
+            font-size: 1.1rem;
+        }
+
+        .card-header-custom,
+        .card-header-warning {
+            padding: 1rem;
+        }
+
+        .card-body-custom {
+            padding: 1rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="management-header">
+        <h2>
+            <i class="fas fa-tasks"></i>
+            Panel de Gestión - Jefe de Laboratorio
+        </h2>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-5 col-md-12">
+            <div class="form-card">
+                <div class="card-header-custom">
+                    <h5>
+                        <i class="fas fa-folder-plus"></i>
+                        Registrar Nuevo Proyecto
+                    </h5>
+                </div>
+                <div class="card-body-custom">
+                    <form action="{{ url_for('auth.create_project') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group-custom">
+                            <label class="form-label-custom">
+                                <i class="fas fa-project-diagram"></i>
+                                Nombre del Proyecto
+                            </label>
+                            <input type="text" name="name" class="form-control-custom" required
+                                placeholder="Ej: MANTENIMIENTO DE REDES">
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label for="project_type" class="form-label-custom">
+                                <i class="fas fa-tag"></i>
+                                Tipo de Proyecto
+                            </label>
+                            <select id="project_type" name="project_type" class="form-select-custom form-control-custom"
+                                required>
+                                <option value="Educación para adultos">Educación para adultos</option>
+                                <option value="Actividades deportivas">Actividades deportivas</option>
+                                <option value="Desarrollo de comunidad">Desarrollo de comunidad</option>
+                                <option value="Actividades culturales">Actividades culturales</option>
+                                <option value="Actividades cívicas">Actividades cívicas</option>
+                                <option value="Apoyo a la salud">Apoyo a la salud</option>
+                                <option value="Desarrollo Sustentable">Desarrollo Sustentable</option>
+                                <option value="Medio ambiente">Medio ambiente</option>
+                                <option value="Otros" selected>Otros</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label-custom">
+                                <i class="fas fa-bullseye"></i> Objetivo del Proyecto
+                            </label>
+                            <textarea name="objectives" class="form-control-custom" rows="2" required
+                                placeholder="Ej: Optimizar el tiempo de respuesta y generación de documentos."></textarea>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label for="activities" class="form-label-custom">
+                                <i class="fas fa-list-ul"></i>
+                                Actividades (Separadas por comas o saltos)
+                            </label>
+                            <textarea id="activities" name="activities" class="form-control-custom" rows="4" required
+                                placeholder="Ej: Actividad 1, Actividad 2, Actividad 3"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group-custom">
+                                    <label class="form-label-custom"><i class="fas fa-calendar-alt"></i> Fecha de
+                                        Inicio</label>
+                                    <input type="date" name="start_date" class="form-control-custom" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group-custom">
+                                    <label class="form-label-custom"><i class="fas fa-calendar-check"></i> Fecha de
+                                        Término</label>
+                                    <input type="date" name="end_date" class="form-control-custom" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label-custom">
+                                <i class="fas fa-users"></i>
+                                Cupo Total de Alumnos
+                            </label>
+                            <input type="number" name="quota_total" class="form-control-custom" required min="1"
+                                placeholder="Ej: 5">
+                        </div>
+
+                        <button type="submit" class="btn-submit">
+                            <i class="fas fa-paper-plane"></i>
+                            Publicar Proyecto
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7 col-md-12">
+            <div class="requests-card">
+                <div class="card-header-warning">
+                    <h5>
+                        <i class="fas fa-clock"></i>
+                        Solicitudes de Alumnos por Revisar
+                    </h5>
+                </div>
+                <div class="table-wrapper">
+                    <table class="requests-table">
+                        <thead>
+                            <tr>
+                                <th>Alumno</th>
+                                <th>Proyecto</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in requests %}
+                            <tr>
+                                <td>
+                                    <div class="student-name">{{ req.student.first_name }} {{
+                                        req.student.last_name_paterno }}</div>
+                                </td>
+                                <td>
+                                    <div class="project-name">{{ req.project.name }}</div>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <form action="{{ url_for('auth.lab_accept_student', request_id=req.id) }}"
+                                            method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn-action btn-accept"
+                                                aria-label="Aceptar solicitud">
+                                                <i class="fas fa-check"></i> Aceptar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3">
+                                    <div class="empty-state">
+                                        <div class="empty-state-icon">
+                                            <i class="fas fa-inbox"></i>
+                                        </div>
+                                        <div class="empty-state-text">
+                                            No hay solicitudes pendientes
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

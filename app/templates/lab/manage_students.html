@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+{% from "macros/progress.html" import render_progress_bar %}
+{% block content %}
+<style>
+    .management-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .management-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0 0 0.5rem 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .management-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .management-header p {
+        color: #6c757d;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .student-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .student-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-header-student {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.5rem;
+        border: none;
+    }
+
+    .student-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #d4af6a 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: white;
+        box-shadow: 0 4px 15px rgba(178, 148, 93, 0.4);
+        flex-shrink: 0;
+    }
+
+    .student-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .student-name {
+        color: white;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin: 0 0 0.25rem 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .student-control {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.85rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .student-control i {
+        font-size: 0.75rem;
+    }
+
+    .card-body-student {
+        padding: 1.75rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .project-badge {
+        background: linear-gradient(135deg, rgba(27, 57, 106, 0.08) 0%, rgba(27, 57, 106, 0.05) 100%);
+        border: 1px solid rgba(27, 57, 106, 0.15);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .project-label {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 0 0 0.5rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .project-label i {
+        color: var(--ita-gold, #b2945d);
+    }
+
+    .project-name-text {
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .dates-container {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .date-item {
+        flex: 1;
+        text-align: center;
+        padding: 0.875rem;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 10px;
+        border: 1px solid rgba(27, 57, 106, 0.1);
+    }
+
+    .date-item:first-child {
+        border-right: 2px solid rgba(27, 57, 106, 0.15);
+    }
+
+    .date-label {
+        color: #6c757d;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin: 0 0 0.25rem 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+    }
+
+    .date-label i {
+        font-size: 0.7rem;
+    }
+
+    .date-value {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .card-footer-student {
+        padding: 1.5rem;
+        background: rgba(27, 57, 106, 0.02);
+        border-top: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .action-buttons-student {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-action-student {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        border: 2px solid;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+    .btn-view-reports {
+        background: rgba(27, 57, 106, 0.08);
+        border-color: var(--ita-blue, #1b396a);
+        color: var(--ita-blue, #1b396a);
+    }
+
+    .btn-view-reports:hover {
+        background: var(--ita-blue, #1b396a);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+    }
+
+    .btn-remove-student {
+        background: rgba(220, 53, 69, 0.08);
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    .btn-remove-student:hover {
+        background: #dc3545;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+
+    .empty-state-container {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        padding: 4rem 2rem;
+        text-align: center;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-icon {
+        font-size: 4.5rem;
+        color: #ddd;
+        margin-bottom: 1.5rem;
+        opacity: 0.5;
+    }
+
+    .empty-title {
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 1.3rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .empty-description {
+        color: #adb5bd;
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .management-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .student-card {
+            margin-bottom: 1.5rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .management-header {
+            padding: 1.5rem;
+        }
+
+        .management-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .card-header-student {
+            padding: 1.25rem;
+        }
+
+        .student-avatar {
+            width: 50px;
+            height: 50px;
+            font-size: 1.25rem;
+        }
+
+        .dates-container {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .date-item:first-child {
+            border-right: none;
+            border-bottom: 2px solid rgba(27, 57, 106, 0.15);
+        }
+    }
+
+    @media (max-width: 576px) {
+        .management-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .management-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .management-header p {
+            font-size: 0.9rem;
+        }
+
+        .card-body-student {
+            padding: 1.5rem;
+        }
+
+        .card-footer-student {
+            padding: 1.25rem;
+        }
+
+        .empty-state-container {
+            padding: 3rem 1.5rem;
+        }
+
+        .empty-icon {
+            font-size: 3.5rem;
+        }
+
+        .empty-title {
+            font-size: 1.1rem;
+        }
+
+        .empty-description {
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="management-header">
+        <h2>
+            <i class="fas fa-users"></i>
+            Gestión de Alumnos
+        </h2>
+        <p>Alumnos realizando servicio social bajo tu supervisión.</p>
+    </div>
+
+    <div class="row">
+        {% for request_item in students %}
+        <div class="col-lg-4 col-md-6 col-sm-12">
+            <div class="student-card">
+                <div class="card-header-student">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="student-avatar">
+                            {{ request_item.student.first_name[0] }}{{ request_item.student.last_name_paterno[0] }}
+                        </div>
+                        <div class="student-info">
+                            <h6 class="student-name">
+                                {{ request_item.student.first_name }} {{ request_item.student.last_name_paterno }}
+                            </h6>
+                            <p class="student-control">
+                                <i class="fas fa-id-card"></i>
+                                No. Control: {{ request_item.student.control_number }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body-student">
+                    <div class="project-badge">
+                        <p class="project-label">
+                            <i class="fas fa-project-diagram"></i>
+                            Proyecto Asignado
+                        </p>
+                        <p class="project-name-text">{{ request_item.project.name }}</p>
+                    </div>
+
+                    <div class="dates-container">
+                        <div class="date-item">
+                            <p class="date-label">
+                                <i class="fas fa-calendar-alt"></i>
+                                Inicio
+                            </p>
+                            <p class="date-value">{{ request_item.project.start_date.strftime('%d/%m/%y') }}</p>
+                        </div>
+                        <div class="date-item">
+                            <p class="date-label">
+                                <i class="fas fa-calendar-check"></i>
+                                Término
+                            </p>
+                            <p class="date-value">{{ request_item.project.end_date.strftime('%d/%m/%y') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="progress-section mt-1">
+                        {{ render_progress_bar(request_item.student_progress.porcentaje_total,
+                        request_item.student_progress.bimestre_actual, size='mini') }}
+                    </div>
+                </div>
+
+                <div class="card-footer-student">
+                    <div class="action-buttons-student">
+                        <a href="{{ url_for('auth.lab_student_reports', estudiante_id=request_item.student.id) }}"
+                            class="btn-action-student btn-view-reports">
+                            <i class="fas fa-file-alt"></i>
+                            Ver Reportes Bimestrales
+                        </a>
+                        <button class="btn-action-student btn-remove-student" data-bs-toggle="modal"
+                            data-bs-target="#unenrollModal{{ request_item.student.id }}">
+                            <i class="fas fa-user-slash"></i>
+                            Dar de Baja
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal de Confirmación -->
+            <div class="modal fade" id="unenrollModal{{ request_item.student.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content" style="border-radius: 20px; border: none;">
+                        <div class="modal-header"
+                            style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; border-radius: 20px 20px 0 0;">
+                            <h5 class="modal-title">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Confirmar Baja
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body" style="padding: 2rem;">
+                            <p style="font-size: 1.1rem; color: #495057; margin-bottom: 1rem;">
+                                ¿Estás seguro de que deseas dar de baja a:
+                            </p>
+                            <div style="background: #f8f9fa; padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
+                                <p style="margin: 0; font-weight: 700; color: var(--ita-blue);">
+                                    <i class="fas fa-user me-2"></i>
+                                    {{ request_item.student.first_name }} {{ request_item.student.last_name_paterno }}
+                                </p>
+                                <p style="margin: 0.5rem 0 0 0; color: #6c757d;">
+                                    <i class="fas fa-id-card me-2"></i>
+                                    No. Control: {{ request_item.student.control_number }}
+                                </p>
+                            </div>
+                            <p style="color: #dc3545; font-weight: 600; margin: 0;">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Esta acción cambiará el estado del estudiante a "Baja".
+                            </p>
+                        </div>
+                        <div class="modal-footer" style="border: none; padding: 1rem 2rem 2rem 2rem;">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                                style="border-radius: 10px; padding: 0.75rem 1.5rem;">
+                                Cancelar
+                            </button>
+                            <form method="POST"
+                                action="{{ url_for('auth.lab_unenroll_student', estudiante_id=request_item.student.id) }}"
+                                style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger"
+                                    style="border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600;">
+                                    <i class="fas fa-user-slash me-2"></i>
+                                    Confirmar Baja
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="empty-state-container">
+                <div class="empty-icon">
+                    <i class="fas fa-user-friends"></i>
+                </div>
+                <h4 class="empty-title">No tienes alumnos activos en este momento</h4>
+                <p class="empty-description">Cuando aceptes una solicitud, el alumno aparecerá aquí.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

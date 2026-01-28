@@ -1,0 +1,777 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .admin-projects-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+
+    .admin-projects-header h1 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .admin-projects-header h1 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .btn-create-project {
+        padding: 0.875rem 1.75rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .btn-create-project:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    .projects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+        gap: 2rem;
+    }
+
+    .project-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .project-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 5px;
+        height: 100%;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        transform: scaleY(0);
+        transform-origin: top;
+        transition: transform 0.4s ease;
+    }
+
+    .project-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
+    }
+
+    .project-card:hover::before {
+        transform: scaleY(1);
+    }
+
+    .project-card-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .project-title {
+        color: white;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+        flex: 1;
+    }
+
+    .quota-badge {
+        padding: 0.5rem 1rem;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        color: white;
+        font-weight: 700;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
+    }
+
+    .quota-badge i {
+        font-size: 0.9rem;
+    }
+
+    .project-card-body {
+        padding: 1.75rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .project-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .detail-label {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .detail-label i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1rem;
+    }
+
+    .detail-content {
+        color: #495057;
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    .dates-container {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: #495057;
+        font-size: 0.95rem;
+    }
+
+    .dates-container i {
+        color: var(--ita-gold, #b2945d);
+    }
+
+    .divider {
+        height: 1px;
+        background: rgba(27, 57, 106, 0.1);
+        margin: 0.5rem 0;
+    }
+
+    .students-section {
+        margin-top: 0.5rem;
+    }
+
+    .students-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .student-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .student-item:hover {
+        background: rgba(102, 126, 234, 0.1);
+        transform: translateX(5px);
+    }
+
+    .student-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        color: white;
+        border-radius: 50%;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .student-info {
+        flex: 1;
+    }
+
+    .student-name {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .student-control {
+        color: #6c757d;
+        font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
+    }
+
+    .empty-students {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: #6c757d;
+        font-size: 0.95rem;
+    }
+
+    .empty-students i {
+        font-size: 2.5rem;
+        color: #ddd;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    /* Modal Styles */
+    .modal-dialog-large {
+        max-width: 700px;
+    }
+
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        padding: 1.75rem 2rem;
+    }
+
+    .modal-title {
+        color: white;
+        font-weight: 700;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .btn-close {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+
+    .btn-close:hover {
+        opacity: 1;
+    }
+
+    .modal-body {
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.98);
+    }
+
+    .form-row-modal {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .form-group-modal {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-label-modal {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label-modal i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.95rem;
+    }
+
+    .form-control-modal,
+    .form-select-modal,
+    .textarea-modal {
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control-modal:focus,
+    .form-select-modal:focus,
+    .textarea-modal:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .textarea-modal {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    .modal-footer {
+        padding: 1.5rem 2rem;
+        border-top: 1px solid rgba(27, 57, 106, 0.08);
+        background: rgba(255, 255, 255, 0.98);
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+    }
+
+    .btn-modal-cancel {
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: rgba(108, 117, 125, 0.1);
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        transition: all 0.3s ease;
+    }
+
+    .btn-modal-cancel:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-modal-submit {
+        padding: 0.75rem 1.75rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+    }
+
+    .btn-modal-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .admin-projects-header {
+            padding: 1.5rem;
+        }
+
+        .admin-projects-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .projects-grid {
+            gap: 1.5rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .admin-projects-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .admin-projects-header h1 {
+            font-size: 1.3rem;
+        }
+
+        .btn-create-project {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .project-card-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .quota-badge {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            flex-direction: column-reverse;
+        }
+
+        .btn-modal-cancel,
+        .btn-modal-submit {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .admin-projects-header {
+            padding: 1.25rem;
+        }
+
+        .admin-projects-header h1 {
+            font-size: 1.2rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .projects-grid {
+            gap: 1.25rem;
+        }
+
+        .project-card-body {
+            padding: 1.5rem;
+        }
+
+        .form-row-modal {
+            grid-template-columns: 1fr;
+        }
+
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-body {
+            padding: 1.25rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.25rem;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .admin-projects-header {
+            padding: 1rem;
+        }
+
+        .admin-projects-header h1 {
+            font-size: 1.1rem;
+        }
+    }
+</style>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-tabs nav-pills mb-4" id="projectTabs" role="tablist" style="border-bottom: none; gap: 1rem;">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-bold px-4 py-2" id="active-tab" data-bs-toggle="tab" data-bs-target="#active"
+            type="button" role="tab" aria-controls="active" aria-selected="true" style="border-radius: 10px;">
+            <i class="fas fa-check-circle me-2"></i>Activos
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-bold px-4 py-2" id="history-tab" data-bs-toggle="tab" data-bs-target="#history"
+            type="button" role="tab" aria-controls="history" aria-selected="false" style="border-radius: 10px;">
+            <i class="fas fa-history me-2"></i>Histórico
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content" id="projectTabsContent">
+
+    <!-- ACTIVOS -->
+    <div class="tab-pane fade show active" id="active" role="tabpanel" aria-labelledby="active-tab">
+        <div class="projects-grid">
+            {% if active_projects %}
+            {% for project in active_projects %}
+            <div class="project-card">
+                <div class="project-card-header">
+                    <h6 class="project-title">{{ project.name }}</h6>
+                    <span class="quota-badge">
+                        <i class="fas fa-users"></i>
+                        {{ project.quota_current }} / {{ project.quota_total }} Alumnos
+                    </span>
+                </div>
+                <div class="project-card-body">
+                    <div class="project-detail">
+                        <div class="detail-label">
+                            <i class="fas fa-tasks"></i>
+                            Actividades
+                        </div>
+                        <div class="detail-content">{{ project.activities }}</div>
+                    </div>
+
+                    <div class="project-detail">
+                        <div class="detail-label">
+                            <i class="fas fa-calendar-alt"></i>
+                            Periodo
+                        </div>
+                        <div class="dates-container">
+                            <span>{{ project.start_date }}</span>
+                            <i class="fas fa-arrow-right"></i>
+                            <span>{{ project.end_date }}</span>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Botón para Archivar -->
+                    <form action="{{ url_for('auth.toggle_project_status', project_id=project.id) }}" method="POST"
+                        class="d-grid mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-warning btn-sm fw-bold">
+                            <i class="fas fa-archive me-1"></i> Finalizar / Archivar
+                        </button>
+                    </form>
+
+                    <div class="students-section">
+                        <div class="detail-label">
+                            <i class="fas fa-user-graduate"></i>
+                            Alumnos Inscritos
+                        </div>
+                        {% set active_students = [] %}
+                        {% for req in project.requests_received %}
+                        {% if req.status.value == 'en_proceso' %}
+                        {% set _ = active_students.append(req) %}
+                        {% endif %}
+                        {% endfor %}
+
+                        {% if active_students %}
+                        <ul class="students-list">
+                            {% for req in active_students %}
+                            <li class="student-item">
+                                <div class="student-icon">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="student-info">
+                                    <div class="student-name">{{ req.student.full_name }}</div>
+                                    <div class="student-control">{{ req.student.control_number }}</div>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <div class="empty-students">
+                            <div>
+                                <i class="fas fa-inbox"></i>
+                            </div>
+                            <div>No hay alumnos inscritos</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-center p-5 w-100" style="grid-column: 1 / -1;">
+                <h4 class="text-muted"><i class="fas fa-info-circle me-2"></i>No hay proyectos activos.</h4>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="tab-pane fade" id="history" role="tabpanel" aria-labelledby="history-tab">
+        <div class="projects-grid">
+            {% if history_projects %}
+            {% for project in history_projects %}
+            <div class="project-card" style="opacity: 0.9; background: #f8f9fa;">
+                <div class="project-card-header" style="background: #6c757d;">
+                    <h6 class="project-title">{{ project.name }}</h6>
+                    <span class="badge bg-warning text-dark">
+                        <i class="fas fa-archive"></i> Archivado
+                    </span>
+                </div>
+                <div class="project-card-body">
+                    <div class="project-detail">
+                        <div class="detail-label">
+                            <i class="fas fa-tasks"></i>
+                            Actividades
+                        </div>
+                        <div class="detail-content">{{ project.activities }}</div>
+                    </div>
+
+                    <div class="project-detail">
+                        <div class="detail-label">
+                            <i class="fas fa-calendar-alt"></i>
+                            Periodo
+                        </div>
+                        <div class="dates-container">
+                            <span>{{ project.start_date }}</span>
+                            <i class="fas fa-arrow-right"></i>
+                            <span>{{ project.end_date }}</span>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Botón para Reactivar -->
+                    <form action="{{ url_for('auth.toggle_project_status', project_id=project.id) }}" method="POST"
+                        class="d-grid mb-3">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-success btn-sm fw-bold">
+                            <i class="fas fa-undo me-1"></i> Reactivar Proyecto
+                        </button>
+                    </form>
+
+                    <div class="alert alert-secondary text-center small mb-0">
+                        Este proyecto se encuentra en el historial. <br>
+                        Alumnos registrados: {{ project.requests_received|length }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-center p-5 w-100"
+                style="grid-column: 1 / -1; background: rgba(255,255,255,0.8); border-radius: 20px;">
+                <h4 class="text-muted"><i class="fas fa-history me-2"></i>No hay proyectos en el historial.</h4>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Crear Proyecto -->
+<div class="modal fade" id="createProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-large">
+        <form action="{{ url_for('auth.admin_create_project') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus"></i>
+                        Nuevo Proyecto Administrativo
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-project-diagram"></i>
+                            Nombre del Proyecto
+                        </label>
+                        <input type="text" name="name" class="form-control-modal" required
+                            placeholder="EJ. APOYO EN DEPARTAMENTO DE SISTEMAS">
+                    </div>
+
+                    <div class="form-row-modal">
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-tag"></i>
+                                Tipo de Proyecto
+                            </label>
+                            <select name="project_type" class="form-select-modal form-control-modal">
+                                <option value="Educación para adultos">Educación para adultos</option>
+                                <option value="Actividades deportivas">Actividades deportivas</option>
+                                <option value="Desarrollo de comunidad">Desarrollo de comunidad</option>
+                                <option value="Actividades culturales">Actividades culturales</option>
+                                <option value="Actividades cívicas">Actividades cívicas</option>
+                                <option value="Apoyo a la salud">Apoyo a la salud</option>
+                                <option value="Desarrollo Sustentable">Desarrollo Sustentable</option>
+                                <option value="Medio ambiente">Medio ambiente</option>
+                                <option value="Otros" selected>Otros (Apoyo Administrativo)</option>
+                            </select>
+                        </div>
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-users"></i>
+                                Cupo Total
+                            </label>
+                            <input type="number" name="quota_total" class="form-control-modal" value="1" min="1"
+                                required>
+                        </div>
+                    </div>
+
+                    <div class="form-row-modal">
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar-alt"></i>
+                                Fecha Inicio
+                            </label>
+                            <input type="date" name="start_date" class="form-control-modal" required>
+                        </div>
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar-check"></i>
+                                Fecha Fin
+                            </label>
+                            <input type="date" name="end_date" class="form-control-modal" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-bullseye"></i>
+                            Objetivos
+                        </label>
+                        <textarea name="objectives" class="textarea-modal" rows="2"
+                            placeholder="Objetivos del proyecto"></textarea>
+                    </div>
+
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-list-ul"></i>
+                            Actividades
+                        </label>
+                        <textarea name="activities" class="textarea-modal" rows="3" required
+                            placeholder="Actividades a realizar"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-check"></i>
+                        Crear Proyecto
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

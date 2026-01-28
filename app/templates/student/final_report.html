@@ -1,0 +1,658 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .final-report-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .final-report-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0 0 0.5rem 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .final-report-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .final-report-header p {
+        color: #6c757d;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .tabs-container {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-tabs {
+        background: linear-gradient(135deg, rgba(27, 57, 106, 0.05) 0%, rgba(102, 126, 234, 0.05) 100%);
+        border-bottom: 2px solid rgba(27, 57, 106, 0.1);
+        padding: 1rem 1.5rem 0;
+        gap: 0.5rem;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .nav-tabs .nav-link {
+        color: #6c757d;
+        font-weight: 700;
+        font-size: 0.95rem;
+        border: none;
+        padding: 1rem 1.5rem;
+        border-radius: 12px 12px 0 0;
+        transition: all 0.3s ease;
+        background: transparent;
+        position: relative;
+        white-space: nowrap;
+    }
+
+    .nav-tabs .nav-link:hover {
+        color: var(--ita-blue, #1b396a);
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .nav-tabs .nav-link.active {
+        color: var(--ita-blue, #1b396a);
+        background: white;
+        border-bottom: 3px solid var(--ita-gold, #b2945d);
+    }
+
+    .tab-content {
+        background: white;
+        padding: 2rem;
+    }
+
+    .form-label-custom {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1rem;
+        margin-top: 1rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label-custom i {
+        color: var(--ita-gold, #b2945d);
+    }
+
+    .form-control-custom,
+    .textarea-custom {
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control-custom:focus,
+    .textarea-custom:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .textarea-custom {
+        resize: vertical;
+    }
+
+    .section-title {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.2);
+    }
+
+    .section-title i {
+        color: var(--ita-gold, #b2945d);
+    }
+
+    .section-subtitle {
+        color: #6c757d;
+        font-size: 0.95rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .activity-row {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(102, 126, 234, 0.02) 100%);
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(27, 57, 106, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .activity-row:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .activity-row h6 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .activity-row h6::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        background: var(--ita-gold, #b2945d);
+        border-radius: 50%;
+    }
+
+    .activity-label {
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: var(--ita-blue, #1b396a);
+        margin-bottom: 0.5rem;
+    }
+
+    .alert-custom {
+        border: none;
+        border-radius: 15px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .alert-custom.warning {
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 193, 7, 0.08) 100%);
+        border-left: 4px solid #ffc107;
+        color: #856404;
+    }
+
+    .alert-custom.info {
+        background: linear-gradient(135deg, rgba(13, 202, 240, 0.15) 0%, rgba(13, 202, 240, 0.08) 100%);
+        border-left: 4px solid #0dcaf0;
+        color: #055160;
+    }
+
+    .alert-custom i {
+        font-size: 1.5rem;
+    }
+
+    .table-custom {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .table-custom thead th {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        color: white;
+        font-weight: 700;
+        text-align: center;
+        padding: 1rem;
+        font-size: 0.9rem;
+        border: none;
+    }
+
+    .table-custom thead th:first-child {
+        border-radius: 15px 0 0 0;
+    }
+
+    .table-custom thead th:last-child {
+        border-radius: 0 15px 0 0;
+    }
+
+    .table-custom tbody tr {
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .table-custom tbody tr:hover {
+        background: rgba(102, 126, 234, 0.03);
+    }
+
+    .table-custom tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+        border: 1px solid #e9ecef;
+    }
+
+    .table-custom tbody td:first-child {
+        text-align: center;
+        font-weight: 700;
+        color: var(--ita-blue, #1b396a);
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .evaluation-question {
+        background: rgba(102, 126, 234, 0.05);
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(27, 57, 106, 0.1);
+    }
+
+    .evaluation-question p {
+        font-weight: 700;
+        color: var(--ita-blue, #1b396a);
+        margin-bottom: 1rem;
+        font-size: 1rem;
+    }
+
+    .range-selector {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .range-option {
+        flex: 1;
+    }
+
+    .btn-check {
+        display: none;
+    }
+
+    .btn-radio-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.875rem;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        background: white;
+        color: #6c757d;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+
+    .btn-radio-label:hover {
+        border-color: var(--ita-blue, #1b396a);
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .btn-check:checked+.btn-radio-label {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border-color: #28a745;
+        color: white;
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        color: white;
+        border: none;
+        padding: 1.25rem 2.5rem;
+        border-radius: 12px;
+        font-weight: 700;
+        width: 100%;
+        margin-top: 2rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        font-size: 1.05rem;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .final-report-header {
+            padding: 1.5rem;
+        }
+
+        .final-report-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .tab-content {
+            padding: 1.5rem;
+        }
+
+        .activity-row {
+            padding: 1.25rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .final-report-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .nav-tabs {
+            padding: 1rem 1rem 0;
+        }
+
+        .nav-tabs .nav-link {
+            padding: 0.875rem 1.25rem;
+            font-size: 0.85rem;
+        }
+
+        .table-custom {
+            font-size: 0.9rem;
+        }
+
+        .table-custom thead th,
+        .table-custom tbody td {
+            padding: 0.75rem 0.5rem;
+        }
+
+        .range-selector {
+            flex-wrap: wrap;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .final-report-header {
+            padding: 1.25rem;
+        }
+
+        .final-report-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .tab-content {
+            padding: 1.25rem;
+        }
+
+        .activity-row {
+            padding: 1rem;
+        }
+
+        .nav-tabs .nav-link {
+            font-size: 0.8rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .btn-submit {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+        }
+
+        /* Hacer tabla scrollable en móvil */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-custom {
+            min-width: 600px;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .final-report-header {
+            padding: 1rem;
+        }
+
+        .final-report-header h2 {
+            font-size: 1.1rem;
+        }
+    }
+</style>
+
+<div class="container pb-5">
+    <div class="final-report-header">
+        <h2>
+            <i class="fas fa-graduation-cap"></i>
+            Reporte Final de Servicio Social
+        </h2>
+        <p>Completa todas las secciones para enviar tu reporte a revisión.</p>
+    </div>
+
+    <form method="POST" id="finalReportForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="tabs-container">
+            <ul class="nav nav-tabs" id="reportTabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general"
+                        type="button">1. General y Actividades</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="reflection-tab" data-bs-toggle="tab" data-bs-target="#reflection"
+                        type="button">2. Reflexión</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="self-tab" data-bs-toggle="tab" data-bs-target="#self" type="button">3.
+                        Autoevaluación</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Pestaña 1: General y Actividades -->
+                <div class="tab-pane fade show active" id="general">
+                    <div class="mb-4">
+                        <label class="form-label-custom">
+                            <i class="fas fa-file-alt"></i>
+                            Introducción / Presentación
+                        </label>
+                        <textarea class="textarea-custom" name="presentacion" rows="5"
+                            placeholder="Describe brevemente el contexto de tu servicio social, objetivos iniciales y expectativas..."
+                            required>{{ reporte.presentacion if reporte else '' }}</textarea>
+                    </div>
+
+                    <h5 class="section-title">
+                        <i class="fas fa-list-check"></i>
+                        Registro de Actividades
+                    </h5>
+                    <p class="section-subtitle">Describe las actividades más relevantes realizadas durante tu servicio
+                        social (máximo 8).</p>
+
+                    <div id="activities-container">
+                        {% if reporte and reporte.actividades %}
+                        <input type="hidden" id="savedActivities" value="{{ reporte.actividades }}">
+                        {% endif %}
+
+                        {% for i in range(1, 9) %}
+                        <div class="activity-row">
+                            <h6>Actividad #{{ i }}</h6>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="activity-label">Descripción</label>
+                                    <textarea class="form-control-custom textarea-custom activity-desc"
+                                        name="act_desc[]" rows="3" placeholder="¿Qué realizaste?"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="activity-label">Logros / Resultados</label>
+                                    <textarea class="form-control-custom textarea-custom activity-logro"
+                                        name="act_logro[]" rows="3" placeholder="¿Qué lograste?"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="activity-label">Evidencia</label>
+                                    <input type="text" class="form-control-custom activity-evid" name="act_evid[]"
+                                        placeholder="Nombre de archivo o link">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Pestaña 2: Reflexión -->
+                <div class="tab-pane fade" id="reflection">
+                    <div class="alert-custom warning">
+                        <i class="fas fa-lightbulb"></i>
+                        <div>
+                            <strong>Nota:</strong> Ingresa hasta 8 puntos clave para cada categoría. Estos se reflejarán
+                            en las filas correspondientes de tu reporte final.
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%">#</th>
+                                    <th style="width: 31.6%">Aprendizaje obtenido</th>
+                                    <th style="width: 31.6%">Beneficio a la sociedad</th>
+                                    <th style="width: 31.6%">Conocimientos aplicados</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for i in range(1, 9) %}
+                                <tr>
+                                    <td>{{ i }}</td>
+                                    <td>
+                                        <textarea class="form-control-custom textarea-custom reflection-apr"
+                                            name="apr[]" rows="2" placeholder="Punto {{ i }}"></textarea>
+                                    </td>
+                                    <td>
+                                        <textarea class="form-control-custom textarea-custom reflection-ben"
+                                            name="ben[]" rows="2" placeholder="Punto {{ i }}"></textarea>
+                                    </td>
+                                    <td>
+                                        <textarea class="form-control-custom textarea-custom reflection-con"
+                                            name="con[]" rows="2" placeholder="Punto {{ i }}"></textarea>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if reporte %}
+                    <input type="hidden" id="savedApr" value="{{ reporte.aprendizaje }}">
+                    <input type="hidden" id="savedBen" value="{{ reporte.beneficio }}">
+                    <input type="hidden" id="savedCon" value="{{ reporte.conocimientos }}">
+                    {% endif %}
+                </div>
+
+                <!-- Pestaña 3: Autoevaluación -->
+                <div class="tab-pane fade" id="self">
+                    <div class="alert-custom info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            Evalúa tu desempeño seleccionando un nivel del <strong>0 (Insuficiente)</strong> al
+                            <strong>4 (Excelente)</strong>.
+                        </div>
+                    </div>
+
+                    {% set preguntas = [
+                    "Cumplí con los objetivos planteados.",
+                    "Entregué en tiempo y forma los reportes requeridos.",
+                    "Mostré responsabilidad y compromiso.",
+                    "Me adapté al ambiente de trabajo.",
+                    "Propuse mejoras o soluciones creativas.",
+                    "Mantuve una actitud respetuosa y colaborativa.",
+                    "Apliqué conocimientos técnicos de mi carrera.",
+                    "Considero que mi desempeño general fue adecuado."
+                    ] %}
+
+                    {% for pregunta in preguntas %}
+                    {% set row_idx = loop.index %}
+                    <div class="evaluation-question">
+                        <p>{{ row_idx }}. {{ pregunta }}</p>
+                        <div class="range-selector">
+                            {% for val in range(5) %}
+                            <div class="range-option">
+                                <input type="radio" class="btn-check" name="auto_est_{{ row_idx }}"
+                                    id="q{{ row_idx }}_v{{ val }}" value="{{ val }}" required {% if reporte and
+                                    getattr(reporte, 'auto_est_' ~ row_idx)==val %}checked{% endif %}>
+                                <label class="btn-radio-label" for="q{{ row_idx }}_v{{ val }}">
+                                    {{ val }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-paper-plane"></i>
+                        Enviar Reporte Final
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const populateFields = (inputId, selector) => {
+            const input = document.getElementById(inputId);
+            if (input && input.value) {
+                try {
+                    const data = JSON.parse(input.value);
+                    const fields = document.querySelectorAll(selector);
+                    if (Array.isArray(data)) {
+                        data.forEach((val, index) => {
+                            if (index < 8 && fields[index]) {
+                                fields[index].value = val || '';
+                            }
+                        });
+                    } else if (typeof data === 'string') {
+                        if (fields[0]) fields[0].value = data;
+                    }
+                } catch (e) {
+                    const fields = document.querySelectorAll(selector);
+                    if (fields[0]) fields[0].value = input.value;
+                }
+            }
+        };
+
+        const savedDataInput = document.getElementById('savedActivities');
+        if (savedDataInput && savedDataInput.value) {
+            try {
+                const activities = JSON.parse(savedDataInput.value);
+                const descFields = document.querySelectorAll('.activity-desc');
+                const logroFields = document.querySelectorAll('.activity-logro');
+                const evidFields = document.querySelectorAll('.activity-evid');
+
+                activities.forEach((act, index) => {
+                    if (index < 8) {
+                        if (descFields[index]) descFields[index].value = act.desc || '';
+                        if (logroFields[index]) logroFields[index].value = act.logro || '';
+                        if (evidFields[index]) evidFields[index].value = act.evid || '';
+                    }
+                });
+            } catch (e) { console.error("Error parsing activities", e); }
+        }
+
+        populateFields('savedApr', '.reflection-apr');
+        populateFields('savedBen', '.reflection-ben');
+        populateFields('savedCon', '.reflection-con');
+    });
+</script>
+{% endblock %}

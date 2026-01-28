@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .reports-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .student-info-card {
+        background: linear-gradient(135deg, var(--ita-blue) 0%, var(--ita-blue-light) 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .student-info-card h4 {
+        margin: 0 0 0.5rem 0;
+        font-weight: 700;
+    }
+
+    .student-info-card p {
+        margin: 0.25rem 0;
+        opacity: 0.9;
+    }
+
+    .report-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border-left: 4px solid var(--ita-gold);
+        transition: all 0.3s ease;
+    }
+
+    .report-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .report-number {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--ita-blue);
+    }
+
+    .report-status {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .status-pendiente {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-evaluado {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .report-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #6c757d;
+    }
+
+    .detail-item i {
+        color: var(--ita-gold);
+    }
+
+    .btn-view-report {
+        background: linear-gradient(135deg, var(--ita-blue) 0%, var(--ita-blue-light) 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view-report:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: #ddd;
+        margin-bottom: 1rem;
+    }
+
+    .back-button {
+        background: rgba(108, 117, 125, 0.1);
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .back-button:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="reports-header">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 style="color: var(--ita-blue); margin: 0;">
+                <i class="fas fa-file-alt me-2"></i>
+                Reportes del Estudiante
+            </h2>
+            <a href="{{ url_for('auth.lab_manage_students') }}" class="back-button">
+                <i class="fas fa-arrow-left"></i>
+                Volver
+            </a>
+        </div>
+
+        <div class="student-info-card">
+            <h4><i class="fas fa-user me-2"></i>{{ student.full_name }}</h4>
+            <p><i class="fas fa-id-card me-2"></i>No. Control: {{ student.control_number }}</p>
+            <p><i class="fas fa-project-diagram me-2"></i>Proyecto: {{ active_request.project.name }}</p>
+        </div>
+    </div>
+
+    {% if reportes %}
+    <div class="row">
+        {% for reporte in reportes %}
+        <div class="col-lg-6 col-md-12">
+            <div class="report-card">
+                <div class="report-header">
+                    <span class="report-number">
+                        <i class="fas fa-hashtag"></i> Reporte {{ reporte.numero_reporte }}
+                    </span>
+                    <span class="report-status status-{{ reporte.estado|lower }}">
+                        {{ reporte.estado }}
+                    </span>
+                </div>
+
+                <div class="report-details">
+                    <div class="detail-item">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>{{ reporte.fecha_inicio.strftime('%d/%m/%Y') }} - {{
+                            reporte.fecha_fin.strftime('%d/%m/%Y') }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ reporte.horas_bimestre }} horas</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Acumuladas: {{ reporte.horas_acumuladas }} hrs</span>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('auth.evaluar_reporte', id=reporte.id) }}" class="btn btn-view-report w-100">
+                    <i class="fas fa-eye me-2"></i>
+                    Ver Detalles y Evaluar
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h4 style="color: #6c757d;">No hay reportes disponibles</h4>
+        <p style="color: #adb5bd;">Este estudiante aún no ha enviado reportes bimestrales.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

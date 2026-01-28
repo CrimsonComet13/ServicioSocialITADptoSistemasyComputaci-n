@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .report-form-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .report-form-header h2 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .report-form-header h2 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .report-form-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+
+    .report-form-card-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        padding: 1.75rem 2rem;
+        border: none;
+    }
+
+    .report-form-card-header h4 {
+        color: white;
+        font-weight: 700;
+        font-size: 1.3rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .report-form-card-header h4 i {
+        font-size: 1.4rem;
+    }
+
+    .report-form-body {
+        padding: 2.5rem;
+    }
+
+    .form-section {
+        margin-bottom: 2.5rem;
+    }
+
+    .form-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .form-label-custom {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label-custom i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.85rem;
+    }
+
+    .form-control-custom,
+    .form-select-custom {
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .form-control-custom:focus,
+    .form-select-custom:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .section-title {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 3px solid var(--ita-gold, #b2945d);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.1rem;
+    }
+
+    .activity-input-group {
+        display: flex;
+        align-items: stretch;
+        margin-bottom: 1rem;
+        gap: 0;
+    }
+
+    .activity-number {
+        background: linear-gradient(135deg, rgba(27, 57, 106, 0.1) 0%, rgba(27, 57, 106, 0.08) 100%);
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        padding: 0.875rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #e9ecef;
+        border-right: none;
+        border-radius: 12px 0 0 12px;
+        min-width: 50px;
+    }
+
+    .activity-input {
+        flex: 1;
+        border: 2px solid #e9ecef;
+        border-radius: 0 12px 12px 0;
+        padding: 0.875rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .activity-input:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .evaluation-table-wrapper {
+        overflow-x: auto;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 15px;
+        padding: 1.5rem;
+        border: 1px solid rgba(27, 57, 106, 0.1);
+    }
+
+    .evaluation-table {
+        width: 100%;
+        margin: 0;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(27, 57, 106, 0.1);
+    }
+
+    .evaluation-table thead {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+    }
+
+    .evaluation-table thead th {
+        color: white;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 1rem;
+        border: none;
+        text-align: center;
+    }
+
+    .evaluation-table thead th:first-child {
+        text-align: left;
+    }
+
+    .evaluation-table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .evaluation-table tbody tr:hover {
+        background: rgba(27, 57, 106, 0.03);
+    }
+
+    .evaluation-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .evaluation-table tbody td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .evaluation-table tbody td:first-child {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .evaluation-table tbody td:not(:first-child) {
+        text-align: center;
+    }
+
+    .radio-custom {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        accent-color: var(--ita-blue, #1b396a);
+    }
+
+    .scale-legend {
+        background: linear-gradient(135deg, rgba(23, 162, 184, 0.08) 0%, rgba(23, 162, 184, 0.05) 100%);
+        border: 1px solid rgba(23, 162, 184, 0.2);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .scale-legend-title {
+        color: #0c5460;
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .scale-legend-title i {
+        font-size: 0.85rem;
+    }
+
+    .scale-items {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.5rem;
+    }
+
+    .scale-item {
+        color: #0c5460;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .scale-number {
+        background: rgba(23, 162, 184, 0.15);
+        color: #0c5460;
+        font-weight: 700;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+    }
+
+    .btn-submit-report {
+        width: 100%;
+        padding: 1.1rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+        margin-top: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+    }
+
+    .btn-submit-report:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(27, 57, 106, 0.4);
+        color: white;
+    }
+
+    .btn-submit-report:active {
+        transform: translateY(0);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .report-form-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .report-form-body {
+            padding: 2rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .report-form-header {
+            padding: 1.5rem;
+        }
+
+        .report-form-header h2 {
+            font-size: 1.3rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .report-form-card-header {
+            padding: 1.5rem;
+        }
+
+        .report-form-card-header h4 {
+            font-size: 1.15rem;
+        }
+
+        .report-form-body {
+            padding: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+        }
+
+        .evaluation-table-wrapper {
+            padding: 1rem;
+        }
+
+        .evaluation-table {
+            font-size: 0.85rem;
+        }
+
+        .evaluation-table thead th,
+        .evaluation-table tbody td {
+            padding: 0.75rem 0.5rem;
+        }
+
+        .scale-items {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .report-form-header {
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-form-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .report-form-card-header {
+            padding: 1.25rem;
+        }
+
+        .report-form-card-header h4 {
+            font-size: 1.05rem;
+        }
+
+        .report-form-body {
+            padding: 1.25rem;
+        }
+
+        .form-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1rem;
+        }
+
+        .activity-input-group {
+            flex-direction: column;
+        }
+
+        .activity-number {
+            border-radius: 12px 12px 0 0;
+            border-right: 2px solid #e9ecef;
+            border-bottom: none;
+            padding: 0.75rem;
+        }
+
+        .activity-input {
+            border-radius: 0 0 12px 12px;
+        }
+
+        .evaluation-table-wrapper {
+            padding: 0.75rem;
+        }
+
+        .evaluation-table thead th {
+            font-size: 0.75rem;
+            padding: 0.65rem 0.35rem;
+        }
+
+        .evaluation-table tbody td {
+            font-size: 0.8rem;
+            padding: 0.65rem 0.35rem;
+        }
+
+        .radio-custom {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-submit-report {
+            font-size: 1rem;
+            padding: 1rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="report-form-header">
+        <h2>
+            <i class="fas fa-edit"></i>
+            Captura de Reporte Bimestral
+        </h2>
+    </div>
+
+    <div class="report-form-card">
+        <div class="report-form-card-header">
+            <h4>
+                <i class="fas fa-file-alt"></i>
+                Formulario de Reporte
+            </h4>
+        </div>
+        <div class="report-form-body">
+            <form action="{{ url_for('auth.nuevo_reporte') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <!-- Información General -->
+                <div class="form-section">
+                    <h5 class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        Información General
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-3 col-sm-12">
+                            <label for="numero_reporte" class="form-label-custom">
+                                <i class="fas fa-hashtag"></i>
+                                Número de Reporte
+                            </label>
+                            <select id="numero_reporte" name="numero_reporte"
+                                class="form-select-custom form-control-custom" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="1">Bimestre 1</option>
+                                <option value="2">Bimestre 2</option>
+                                <option value="3">Bimestre 3</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 col-sm-12">
+                            <label for="horas_b" class="form-label-custom">
+                                <i class="fas fa-clock"></i>
+                                Horas del Bimestre
+                            </label>
+                            <input type="number" id="horas_b" name="horas_b" class="form-control-custom" min="1"
+                                max="480" placeholder="Ej: 160" required>
+                        </div>
+                        <div class="col-md-3 col-sm-12">
+                            <label for="inicio" class="form-label-custom">
+                                <i class="fas fa-calendar-alt"></i>
+                                Fecha Inicio
+                            </label>
+                            <input type="date" id="inicio" name="inicio" class="form-control-custom" required>
+                        </div>
+                        <div class="col-md-3 col-sm-12">
+                            <label for="fin" class="form-label-custom">
+                                <i class="fas fa-calendar-check"></i>
+                                Fecha Término
+                            </label>
+                            <input type="date" id="fin" name="fin" class="form-control-custom" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actividades Realizadas -->
+                <div class="form-section">
+                    <h5 class="section-title">
+                        <i class="fas fa-tasks"></i>
+                        Actividades Realizadas
+                    </h5>
+                    {% for i in range(1, 9) %}
+                    <div class="activity-input-group">
+                        <div class="activity-number">{{ i }}</div>
+                        <input type="text" name="actividad_{{ i }}" class="activity-input"
+                            placeholder="Describa la actividad realizada durante este bimestre"
+                            aria-label="Actividad {{ i }}">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Autoevaluación -->
+                <div class="form-section">
+                    <h5 class="section-title">
+                        <i class="fas fa-star"></i>
+                        Autoevaluación
+                    </h5>
+
+                    <div class="scale-legend">
+                        <div class="scale-legend-title">
+                            <i class="fas fa-info-circle"></i>
+                            Escala de Valoración
+                        </div>
+                        <div class="scale-items">
+                            <div class="scale-item">
+                                <span class="scale-number">0</span>
+                                <span>Nula</span>
+                            </div>
+                            <div class="scale-item">
+                                <span class="scale-number">1</span>
+                                <span>Deficiente</span>
+                            </div>
+                            <div class="scale-item">
+                                <span class="scale-number">2</span>
+                                <span>Regular</span>
+                            </div>
+                            <div class="scale-item">
+                                <span class="scale-number">3</span>
+                                <span>Buena</span>
+                            </div>
+                            <div class="scale-item">
+                                <span class="scale-number">4</span>
+                                <span>Excelente</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="evaluation-table-wrapper">
+                        <table class="evaluation-table">
+                            <thead>
+                                <tr>
+                                    <th>Criterio de Autoevaluación</th>
+                                    <th>0</th>
+                                    <th>1</th>
+                                    <th>2</th>
+                                    <th>3</th>
+                                    <th>4</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set preguntas = [
+                                "1. Importancia del Servicio Social",
+                                "2. Pertinencia de las actividades",
+                                "3. Contribución a formación integral",
+                                "4. Beneficio social comunitario",
+                                "5. Protección al medio ambiente",
+                                "6. Contribución de competencias escolares",
+                                "7. Factibilidad para Residencias Profesionales",
+                                "8. Recomendación de la dependencia"
+                                ] %}
+                                {% for p in preguntas %}
+                                {% set row_idx = loop.index %}
+                                <tr>
+                                    <td>{{ p }}</td>
+                                    {% for v in range(5) %}
+                                    <td>
+                                        <input type="radio" name="auto_{{ row_idx }}" value="{{ v }}"
+                                            class="radio-custom" required aria-label="Valor {{ v }} para {{ p }}">
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Observaciones -->
+                <div class="form-section">
+                    <label for="obs_est" class="form-label-custom">
+                        <i class="fas fa-comment"></i>
+                        Observaciones del Estudiante
+                    </label>
+                    <textarea id="obs_est" name="obs_est" class="form-control-custom" rows="4"
+                        placeholder="Observaciones adicionales del estudiante"></textarea>
+                </div>
+
+                <!-- Botón de Envío -->
+                {% if not has_active_project %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Debes tener un proyecto de servicio social activo para enviar reportes.
+                </div>
+                {% endif %}
+                <button type="submit" class="btn-submit-report" {% if not has_active_project %}disabled{% endif %}>
+                    <i class="fas fa-paper-plane"></i>
+                    Enviar a Revisión
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

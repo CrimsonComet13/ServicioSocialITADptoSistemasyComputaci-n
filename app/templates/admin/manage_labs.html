@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .labs-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+
+    .labs-header h1 {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .labs-header h1 i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 1.5rem;
+    }
+
+    .btn-new-lab {
+        padding: 0.875rem 1.75rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .btn-new-lab:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    .labs-table-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .labs-table-card:hover {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    .labs-table {
+        margin: 0;
+        width: 100%;
+    }
+
+    .labs-table thead {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+    }
+
+    .labs-table thead th {
+        color: white;
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        padding: 1.25rem 1.5rem;
+        border: none;
+        white-space: nowrap;
+    }
+
+    .labs-table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(27, 57, 106, 0.08);
+    }
+
+    .labs-table tbody tr:hover {
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .labs-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .labs-table tbody td {
+        padding: 1.5rem 1.5rem;
+        vertical-align: middle;
+        color: #495057;
+    }
+
+    .lab-name {
+        font-weight: 700;
+        color: var(--ita-blue, #1b396a);
+        font-size: 1.05rem;
+    }
+
+    .lab-location {
+        font-weight: 600;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .lab-location i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.9rem;
+    }
+
+    .lab-description {
+        color: #495057;
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-edit {
+        padding: 0.5rem 0.875rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        background: rgba(23, 162, 184, 0.1);
+        border: 2px solid #17a2b8;
+        color: #17a2b8;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .btn-edit:hover {
+        background: #17a2b8;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(23, 162, 184, 0.3);
+    }
+
+    .btn-delete {
+        padding: 0.5rem 0.875rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        background: rgba(220, 53, 69, 0.1);
+        border: 2px solid #dc3545;
+        color: #dc3545;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .btn-delete:hover {
+        background: #dc3545;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 20px;
+        border: none;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        padding: 1.75rem 2rem;
+    }
+
+    .modal-title {
+        color: white;
+        font-weight: 700;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .btn-close {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+
+    .btn-close:hover {
+        opacity: 1;
+    }
+
+    .modal-body {
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.98);
+    }
+
+    .form-group-modal {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label-modal {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label-modal i {
+        color: var(--ita-gold, #b2945d);
+        font-size: 0.95rem;
+    }
+
+    .form-control-modal,
+    .textarea-modal {
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control-modal:focus,
+    .textarea-modal:focus {
+        border-color: var(--ita-blue, #1b396a);
+        box-shadow: 0 0 0 0.2rem rgba(27, 57, 106, 0.15);
+        background: white;
+        outline: none;
+    }
+
+    .textarea-modal {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .modal-footer {
+        padding: 1.5rem 2rem;
+        border-top: 1px solid rgba(27, 57, 106, 0.08);
+        background: rgba(255, 255, 255, 0.98);
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+    }
+
+    .btn-modal-cancel {
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: rgba(108, 117, 125, 0.1);
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        transition: all 0.3s ease;
+    }
+
+    .btn-modal-cancel:hover {
+        background: #6c757d;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-modal-submit {
+        padding: 0.75rem 1.75rem;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+    }
+
+    .btn-modal-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #c4a66d 100%);
+        color: white;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+        .labs-header {
+            padding: 1.5rem;
+        }
+
+        .labs-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .labs-table thead th,
+        .labs-table tbody td {
+            padding: 1rem 1.25rem;
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .labs-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .labs-header h1 {
+            font-size: 1.3rem;
+        }
+
+        .btn-new-lab {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            flex-direction: column-reverse;
+        }
+
+        .btn-modal-cancel,
+        .btn-modal-submit {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .labs-header {
+            padding: 1.25rem;
+        }
+
+        .labs-header h1 {
+            font-size: 1.2rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        /* Convertir tabla en cards */
+        .table-wrapper {
+            padding: 1rem;
+        }
+
+        .labs-table thead {
+            display: none;
+        }
+
+        .labs-table tbody {
+            display: block;
+        }
+
+        .labs-table tbody tr {
+            display: block;
+            background: white;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+            padding: 1.25rem;
+            border: 1px solid rgba(27, 57, 106, 0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .labs-table tbody td {
+            display: block;
+            padding: 0.75rem 0;
+            border: none;
+        }
+
+        .labs-table tbody td:first-child {
+            padding-top: 0;
+        }
+
+        .labs-table tbody td:last-child {
+            padding-bottom: 0;
+            margin-top: 0.75rem;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn-edit,
+        .btn-delete {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-body {
+            padding: 1.25rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.25rem;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .labs-header {
+            padding: 1rem;
+        }
+
+        .labs-header h1 {
+            font-size: 1.1rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="labs-header">
+        <h1>
+            <i class="fas fa-flask"></i>
+            Gestión de Laboratorios
+        </h1>
+        <button class="btn-new-lab" data-bs-toggle="modal" data-bs-target="#createLabModal">
+            <i class="fas fa-plus"></i>
+            Nuevo Laboratorio
+        </button>
+    </div>
+
+    <div class="labs-table-card">
+        <div class="table-wrapper">
+            <table class="labs-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Ubicación</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lab in labs %}
+                    <tr>
+                        <td>
+                            <div class="lab-name">{{ lab.name }}</div>
+                        </td>
+                        <td>
+                            <div class="lab-location">
+                                <i class="fas fa-map-marker-alt"></i>
+                                {{ lab.location }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="lab-description">{{ lab.description }}</div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-edit" data-bs-toggle="modal"
+                                    data-bs-target="#editLabModal{{ lab.id }}">
+                                    <i class="fas fa-edit"></i>
+                                    Editar
+                                </button>
+                                <form action="{{ url_for('auth.delete_lab', lab_id=lab.id) }}" method="POST"
+                                    class="d-inline"
+                                    onsubmit="return confirm('¿Seguro que deseas eliminar este laboratorio?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-delete">
+                                        <i class="fas fa-trash"></i>
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+{% for lab in labs %}
+<!-- Modal Editar -->
+<div class="modal fade" id="editLabModal{{ lab.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form action="{{ url_for('auth.edit_lab', lab_id=lab.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit"></i>
+                        Editar Laboratorio
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-flask"></i>
+                            Nombre
+                        </label>
+                        <input type="text" name="name" class="form-control-modal" value="{{ lab.name }}" required
+                            placeholder="Nombre del laboratorio">
+                    </div>
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Ubicación
+                        </label>
+                        <input type="text" name="location" class="form-control-modal" value="{{ lab.location }}"
+                            placeholder="Ej: Edificio A, Piso 2">
+                    </div>
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-align-left"></i>
+                            Descripción
+                        </label>
+                        <textarea name="description" class="textarea-modal"
+                            placeholder="Descripción del laboratorio">{{ lab.description }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-check"></i>
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Modal Crear -->
+<div class="modal fade" id="createLabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form action="{{ url_for('auth.manage_labs') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-plus"></i>
+                        Nuevo Laboratorio
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-flask"></i>
+                            Nombre
+                        </label>
+                        <input type="text" name="name" class="form-control-modal" required
+                            placeholder="Nombre del laboratorio">
+                    </div>
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Ubicación
+                        </label>
+                        <input type="text" name="location" class="form-control-modal"
+                            placeholder="Ej: Edificio A, Piso 2">
+                    </div>
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-align-left"></i>
+                            Descripción
+                        </label>
+                        <textarea name="description" class="textarea-modal"
+                            placeholder="Descripción del laboratorio"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-check"></i>
+                        Crear
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

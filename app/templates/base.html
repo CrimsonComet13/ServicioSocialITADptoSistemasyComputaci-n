@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicio Social - ITA</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/ita_1.png') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <style>
+        :root {
+            --ita-blue: #1b396a;
+            --ita-blue-light: #2d4a7c;
+            --ita-gold: #b2945d;
+            --ita-gold-light: #c4a66d;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%231b396a" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,165.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-size: cover;
+            background-position: bottom;
+            z-index: 0;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            background: rgba(27, 57, 106, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(178, 148, 93, 0.5);
+            border-radius: 3px;
+        }
+
+        .sidebar-header {
+            padding: 20px 1.5rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header img {
+            width: 85%;
+            max-width: 220px;
+            height: auto;
+            max-height: 100px;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+            transition: transform 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .sidebar-header img:hover {
+            transform: scale(1.02);
+        }
+
+        .sidebar-header h5 {
+            color: white;
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-nav {
+            padding: 1.5rem 0;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 1rem 1.5rem;
+            margin: 0.25rem 1rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: var(--ita-gold);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-link:hover::before {
+            transform: scaleY(1);
+        }
+
+        .nav-link.active {
+            background: linear-gradient(135deg, var(--ita-gold) 0%, var(--ita-gold-light) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(178, 148, 93, 0.4);
+        }
+
+        .nav-link.active::before {
+            transform: scaleY(1);
+        }
+
+        .nav-link i {
+            margin-right: 0.75rem;
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .nav-link.text-danger {
+            color: #ff6b6b !important;
+            margin-top: 2rem;
+        }
+
+        .nav-link.text-danger:hover {
+            background: rgba(255, 107, 107, 0.15);
+            color: #ff6b6b !important;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            /* Permite que el flex-item se encoja si es necesario */
+            margin-left: 280px;
+            width: calc(100% - 280px);
+            transition: margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 1.25rem 2rem;
+            box-shadow: var(--shadow-soft);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .navbar-text {
+            color: var(--ita-blue);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .navbar-text strong {
+            color: var(--ita-blue);
+            font-weight: 700;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, var(--ita-blue) 0%, var(--ita-blue-light) 100%);
+            box-shadow: 0 4px 12px rgba(27, 57, 106, 0.3);
+        }
+
+        /* Content Area */
+        .content-area {
+            padding: 2rem;
+            min-height: calc(100vh - 80px);
+            /* Adjust based on top-navbar height */
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 1.5rem;
+            left: 1rem;
+            z-index: 1100;
+            background: var(--ita-blue);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            box-shadow: var(--shadow-soft);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mobile-toggle:hover {
+            background: var(--ita-blue-light);
+            transform: scale(1.05);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.active {
+                display: block;
+                opacity: 1;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .mobile-toggle {
+                display: block;
+            }
+
+            .top-navbar {
+                padding-left: 5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                max-width: 320px;
+            }
+
+            .content-area {
+                padding: 1.5rem 1rem;
+            }
+
+            .navbar-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .top-navbar {
+                padding: 1rem 1rem 1rem 5rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .sidebar-header h6 {
+                font-size: 1rem;
+            }
+
+            .nav-link {
+                padding: 0.875rem 1.25rem;
+                font-size: 0.95rem;
+            }
+
+            .badge {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+    {% block head %}{% endblock %} {# This block is for extra head content like custom CSS #}
+</head>
+
+<body>
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="dashboard-container">
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header text-center">
+                <img src="{{ url_for('static', filename='img/logo_ITA.png') }}" alt="Logo ITA" class="img-fluid">
+                <h5 class="mt-3 text-white fw-bold">Sistemas ITA</h5>
+            </div>
+            <div class="sidebar-nav">
+                {% if current_user.role.value == 'student' %}
+                <a href="{{ url_for('auth.dashboard_redirect') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.dashboard_redirect' }}">
+                    <i class="fas fa-home"></i>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="{{ url_for('auth.project_catalog') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.project_catalog' }}">
+                    <i class="fas fa-search"></i>
+                    <span>Ver Catálogo</span>
+                </a>
+
+                <a href="{{ url_for('auth.student_my_project') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.student_my_project' }}">
+                    <i class="fas fa-book"></i>
+                    <span>Mis Proyectos</span>
+                </a>
+
+                <a href="{{ url_for('auth.student_dashboard_reportes') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.student_dashboard_reportes' }}">
+                    <i class="fas fa-file-alt"></i>
+                    <span>Mis Reportes</span>
+                </a>
+
+                {% elif current_user.role.value == 'lab_chief' %}
+                <a href="{{ url_for('auth.lab_chief_dashboard') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.lab_chief_dashboard' }}">
+                    <i class="fas fa-home"></i>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="{{ url_for('auth.lab_my_projects') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.lab_my_projects' }}">
+                    <i class="fas fa-user-check"></i>
+                    <span>Mis Proyectos</span>
+                </a>
+
+                <a href="{{ url_for('auth.lab_manage_students') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.lab_manage_students' }}">
+                    <i class="fas fa-users"></i>
+                    <span>Alumnos</span>
+                </a>
+
+                <a href="{{ url_for('auth.lab_evaluaciones_dashboard') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.lab_evaluaciones_dashboard' }}">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Evaluar Reportes</span>
+                </a>
+
+                <a href="{{ url_for('auth.lab_statistics') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.lab_statistics' }}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Estadísticas</span>
+                </a>
+
+                {% elif current_user.role.value == 'dept_chief' %}
+                <a href="{{ url_for('auth.admin_dashboard') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.admin_dashboard' }}">
+                    <i class="fas fa-home"></i>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="{{ url_for('auth.manage_labs') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.manage_labs' }}">
+                    <i class="fas fa-flask"></i>
+                    <span>Laboratorios</span>
+                </a>
+
+                <a href="{{ url_for('auth.manage_chiefs') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.manage_chiefs' }}">
+                    <i class="fas fa-user-tie"></i>
+                    <span>Jefes de Lab</span>
+                </a>
+
+                <a href="{{ url_for('auth.admin_students_global') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.admin_students_global' }}">
+                    <i class="fas fa-users"></i>
+                    <span>Alumnos Global</span>
+                </a>
+
+                <a href="{{ url_for('auth.admin_my_projects') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.admin_my_projects' }}">
+                    <i class="fas fa-project-diagram"></i>
+                    <span>Mis Proyectos</span>
+                </a>
+
+                <a href="{{ url_for('auth.admin_evaluaciones_dashboard') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.admin_evaluaciones_dashboard' }}">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Evaluar Reportes</span>
+                </a>
+
+                <a href="{{ url_for('auth.view_requests') }}"
+                    class="nav-link {{ 'active' if request.endpoint == 'auth.view_requests' }}">
+                    <i class="fas fa-clipboard-check"></i>
+                    <span>Solicitudes</span>
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Cerrar Sesión</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <nav class="top-navbar">
+                <div class="navbar-content">
+                    <span class="navbar-text">
+                        Bienvenido: <strong>{{ current_user.full_name }}</strong>
+                    </span>
+                    <div class="user-info">
+                        <span class="badge">{{ current_user.role.value }}</span>
+                    </div>
+                </div>
+            </nav>
+            <div class="content-area">
+                <div id="flash-container">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm mb-4" role="alert"
+                        style="border-radius: 15px; border: none; background: white;">
+                        <div class="d-flex align-items-center">
+                            {% if category == 'success' %}
+                            <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center me-3"
+                                style="width: 30px; height: 30px;">
+                                <i class="fas fa-check" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% elif category == 'danger' %}
+                            <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center me-3"
+                                style="width: 30px; height: 30px;">
+                                <i class="fas fa-exclamation" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% else %}
+                            <div class="rounded-circle bg-warning text-white d-flex align-items-center justify-content-center me-3"
+                                style="width: 30px; height: 30px;">
+                                <i class="fas fa-info" style="font-size: 0.8rem;"></i>
+                            </div>
+                            {% endif %}
+                            <div class="text-dark fw-medium">{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+                </div>
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    {% block modals %}{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        // Cerrar sidebar al hacer clic en un enlace en móvil
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function () {
+                if (window.innerWidth <= 992) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Lógica de autocierre para alertas después de 7 segundos
+        document.addEventListener('DOMContentLoaded', function () {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function (alert) {
+                setTimeout(function () {
+                    // Usamos la API de Bootstrap para cerrar la alerta suavemente
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }, 7000); // 7000ms = 7 segundos
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Flask
+instance/
+.webassets-cache
+
+# Generated Documents (Privacy)
+app/static/generated_docs/
+
+# Environment Variables
+.env
+
+# IPO/User specific
+.idea/
+.vscode/
+*.swp
