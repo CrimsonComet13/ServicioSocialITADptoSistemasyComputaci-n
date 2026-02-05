@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="main-dashboard-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>
+                        <i class="fas fa-user-graduate"></i>
+                        Gestión de Alumnos
+                    </h2>
+                    <p>Monitoreo y gestión completa de estudiantes registrados.</p>
+                </div>
+                <button class="btn btn-glass-primary text-white" data-bs-toggle="modal"
+                    data-bs-target="#createStudentModal">
+                    <i class="fas fa-plus me-2"></i>Nuevo Alumno
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros opcionales (visual only for now) or search could be added later -->
+
+    <div class="glass-table-container">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 py-3 text-uppercase text-muted small fw-bold">No. Control</th>
+                        <th class="py-3 text-uppercase text-muted small fw-bold">Nombre del Alumno</th>
+                        <th class="py-3 text-uppercase text-muted small fw-bold">Carrera / Semestre</th>
+                        <th class="py-3 text-uppercase text-muted small fw-bold">Progreso</th>
+                        <th class="text-center py-3 text-uppercase text-muted small fw-bold">Estatus</th>
+                        <th class="text-end pe-4 py-3 text-uppercase text-muted small fw-bold">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">{{ student.control_number }}</td>
+                        <td class="fw-bold">{{ student.full_name }}</td>
+                        <td class="text-muted small">
+                            {{ student.career or 'N/A' }}<br>
+                            Semestre: {{ student.semester or '-' }}
+                        </td>
+                        <td style="width: 200px;">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>{{ student.horas_acumuladas }} hrs</span>
+                                <span class="text-muted">/ 500</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                {% set progress_width = ((student.horas_acumuladas or 0) / 500 * 100) | round(1) %}
+                                <div class="progress-bar bg-warning dynamic-progress" role="progressbar"
+                                    data-width="{{ progress_width }}%" style="width: 0%"
+                                    aria-valuenow="{{ student.horas_acumuladas or 0 }}" aria-valuemin="0"
+                                    aria-valuemax="500">
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if student.horas_acumuladas >= 500 %}
+                            <span class="badge bg-success">Completado</span>
+                            {% elif student.is_active %}
+                            <span class="badge bg-primary">Activo</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-outline-primary btn-sm rounded-circle me-1" data-bs-toggle="modal"
+                                data-bs-target="#editStudentModal{{ student.id }}" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <form action="{{ url_for('auth.delete_student', user_id=student.id) }}" method="POST"
+                                class="d-inline" onsubmit="return confirm('¿Estás seguro de eliminar a este alumno?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle"
+                                    title="Eliminar">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <!-- Modal Editar Alumno (Inside Loop) -->
+
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fas fa-user-graduate fa-3x mb-3 text-muted" style="opacity: 0.5;"></i><br>
+                            No hay alumnos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var bars = document.querySelectorAll('.dynamic-progress');
+        bars.forEach(function (bar) {
+            bar.style.width = bar.getAttribute('data-width');
+        });
+    });
+</script>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Crear Alumno -->
+<div class="modal fade" id="createStudentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg"
+            style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-plus me-2"></i>Nuevo Alumno</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('auth.manage_students') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nombre Completo</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-user text-primary"></i></span>
+                            <input type="text" name="full_name" class="form-control border-start-0 ps-0" required
+                                placeholder="Nombre completo del alumno">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">No. Control</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-id-card text-primary"></i></span>
+                            <input type="text" name="control_number" class="form-control border-start-0 ps-0" required
+                                placeholder="Número de control">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small">Carrera</label>
+                            <input type="text" name="career" class="form-control" placeholder="Carrera">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small">Semestre</label>
+                            <input type="number" name="semester" class="form-control" placeholder="1-12">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-lock text-primary"></i></span>
+                            <input type="password" name="password" class="form-control border-start-0 ps-0" required
+                                placeholder="Contraseña de acceso">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-glass-primary px-4">Crear Alumno</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modals for Editing Students -->
+{% for student in students %}
+<div class="modal fade" id="editStudentModal{{ student.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg"
+            style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-edit me-2"></i>Editar Alumno
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('auth.edit_student', user_id=student.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4 text-start">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nombre Completo</label>
+                        <input type="text" name="full_name" class="form-control" value="{{ student.full_name }}"
+                            required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">No. Control</label>
+                        <input type="text" name="control_number" class="form-control"
+                            value="{{ student.control_number }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small">Carrera</label>
+                            <input type="text" name="career" class="form-control" value="{{ student.career or '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold text-muted small">Semestre</label>
+                            <input type="number" name="semester" class="form-control"
+                                value="{{ student.semester or '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nueva Contraseña
+                            (Opcional)</label>
+                        <input type="password" name="password" class="form-control"
+                            placeholder="Dejar en blanco para mantener la actual">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-glass-primary px-4">Guardar
+                        Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

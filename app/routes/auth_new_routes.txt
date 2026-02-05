@@ -1,0 +1,135 @@
+
+# --- GESTIÓN DE LABORATORIOS ---
+@auth.route('/super_admin/manage_laboratories', methods=['GET', 'POST'])
+@login_required
+def manage_laboratories():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    if request.method == 'POST':
+        name = request.form.get('name')
+        location = request.form.get('location')
+        description = request.form.get('description')
+        
+        if name and location:
+            new_lab = Laboratory(name=name, location=location, description=description)
+            try:
+                db.session.add(new_lab)
+                db.session.commit()
+                flash('Laboratorio creado exitosamente.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error al crear el laboratorio: {str(e)}', 'danger')
+        else:
+            flash('Por favor completa todos los campos requeridos.', 'warning')
+            
+        return redirect(url_for('auth.manage_laboratories'))
+
+    try:
+        laboratories = Laboratory.query.all()
+    except Exception as e:
+        laboratories = []
+        flash(f'Error al cargar laboratorios: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_laboratories.html', laboratories=laboratories)
+
+@auth.route('/super_admin/delete_laboratory/<int:lab_id>', methods=['POST'])
+@login_required
+def delete_laboratory(lab_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    lab = Laboratory.query.get_or_404(lab_id)
+    try:
+        # Verificar si tiene jefes asignados
+        if lab.chiefs:
+            flash('No se puede eliminar el laboratorio porque tiene jefes de laboratorio asignados.', 'warning')
+        else:
+            db.session.delete(lab)
+            db.session.commit()
+            flash('Laboratorio eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar el laboratorio: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_laboratories'))
+
+# --- GESTIÓN DE JEFES DE LAB ---
+@auth.route('/super_admin/manage_lab_chiefs', methods=['GET', 'POST'])
+@login_required
+def manage_lab_chiefs():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    if request.method == 'POST':
+        control_number = request.form.get('control_number')
+        full_name = request.form.get('full_name').upper()
+        password = request.form.get('password')
+        lab_id = request.form.get('lab_id')
+
+        user_exists = User.query.filter_by(control_number=control_number).first()
+        if user_exists:
+            flash('El usuario ya existe.', 'danger')
+        else:
+            try:
+                new_chief = User(
+                    control_number=control_number,
+                    full_name=full_name,
+                    role='lab_chief',
+                    lab_id=lab_id
+                )
+                new_chief.set_password(password)
+                db.session.add(new_chief)
+                db.session.commit()
+                flash('Jefe de Laboratorio creado exitosamente.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error al crear el usuario: {str(e)}', 'danger')
+        
+        return redirect(url_for('auth.manage_lab_chiefs'))
+
+    try:
+        chiefs = User.query.filter_by(role='lab_chief').all()
+        laboratories = Laboratory.query.all()
+    except Exception as e:
+        chiefs = []
+        laboratories = []
+        flash(f'Error al cargar datos: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_lab_chiefs.html', chiefs=chiefs, laboratories=laboratories)
+
+@auth.route('/super_admin/delete_lab_chief/<int:user_id>', methods=['POST'])
+@login_required
+def delete_lab_chief(user_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    user = User.query.get_or_404(user_id)
+    if user.role != 'lab_chief':
+        flash('El usuario no es un Jefe de Laboratorio.', 'danger')
+        return redirect(url_for('auth.manage_lab_chiefs'))
+
+    try:
+        db.session.delete(user)
+        db.session.commit()
+        flash('Jefe de Laboratorio eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar el usuario: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_lab_chiefs'))
+
+# --- LISTA DE ALUMNOS ---
+@auth.route('/super_admin/manage_students', methods=['GET'])
+@login_required
+def manage_students():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    try:
+        students = User.query.filter_by(role='student').all()
+    except Exception as e:
+        students = []
+        flash(f'Error al cargar alumnos: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_students.html', students=students)

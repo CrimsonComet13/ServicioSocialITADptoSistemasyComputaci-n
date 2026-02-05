@@ -26,7 +26,7 @@ def create_super_admin():
         user = User(
             control_number=control_number,
             full_name=full_name,
-            role=Role.SUPER_ADMIN,
+            role=Role.SUPER_ADMIN.value,
         )
         user.set_password(password)
         

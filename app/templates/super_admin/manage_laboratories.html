@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="main-dashboard-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>
+                        <i class="fas fa-network-wired"></i>
+                        Gestión de Laboratorios
+                    </h2>
+                    <p>Administra los espacios físicos y sus recursos asociados.</p>
+                </div>
+                <button class="btn btn-glass-primary text-white" data-bs-toggle="modal"
+                    data-bs-target="#createLabModal">
+                    <i class="fas fa-plus me-2"></i>Nuevo Laboratorio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-table-container">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 py-3 text-uppercase text-muted small fw-bold">Nombre del Laboratorio</th>
+                        <th class="py-3 text-uppercase text-muted small fw-bold">Ubicación</th>
+                        <th class="text-end pe-4 py-3 text-uppercase text-muted small fw-bold">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lab in laboratories %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-primary">{{ lab.name }}</td>
+                        <td class="text-muted">{{ lab.location }}</td>
+                        <td class="text-end pe-4">
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-circle me-1"
+                                data-bs-toggle="modal" data-bs-target="#editLabModal" data-id="{{ lab.id }}"
+                                data-name="{{ lab.name }}" data-location="{{ lab.location }}"
+                                data-description="{{ lab.description }}" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <form action="{{ url_for('auth.delete_laboratory', lab_id=lab.id) }}" method="POST"
+                                class="d-inline"
+                                onsubmit="return confirm('¿Estás seguro de eliminar este laboratorio?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle"
+                                    title="Eliminar">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center py-5 text-muted">
+                            <i class="fas fa-flask fa-3x mb-3 text-muted" style="opacity: 0.5;"></i><br>
+                            No hay laboratorios registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Crear Laboratorio -->
+<div class="modal fade" id="createLabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg"
+            style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fas fa-flask me-2"></i>Nuevo Laboratorio</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('auth.manage_laboratories') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nombre del Laboratorio</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-flask text-primary"></i></span>
+                            <input type="text" name="name" class="form-control border-start-0 ps-0" required
+                                placeholder="EJ. LABORATORIO DE CÓMPUTO 1">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Ubicación</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-map-marker-alt text-primary"></i></span>
+                            <input type="text" name="location" class="form-control border-start-0 ps-0" required
+                                placeholder="EJ. EDIFICIO K, PLANTA ALTA">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Descripción</label>
+                        <textarea name="description" class="form-control" rows="3"
+                            placeholder="Descripción opcional..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-glass-primary px-4">Guardar Laboratorio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Laboratorio -->
+<div class="modal fade" id="editLabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow-lg"
+            style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>Editar Laboratorio</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form id="editLabForm" action="#" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Nombre del Laboratorio</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-flask text-primary"></i></span>
+                            <input type="text" name="name" id="editName" class="form-control border-start-0 ps-0"
+                                required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Ubicación</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="fas fa-map-marker-alt text-primary"></i></span>
+                            <input type="text" name="location" id="editLocation"
+                                class="form-control border-start-0 ps-0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small">Descripción</label>
+                        <textarea name="description" id="editDescription" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-glass-primary px-4">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var editLabModal = document.getElementById('editLabModal');
+        editLabModal.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            var id = button.getAttribute('data-id');
+            var name = button.getAttribute('data-name');
+            var location = button.getAttribute('data-location');
+            var description = button.getAttribute('data-description');
+
+            var modal = this;
+            modal.querySelector('#editName').value = name;
+            modal.querySelector('#editLocation').value = location;
+            modal.querySelector('#editDescription').value = description;
+
+            var form = modal.querySelector('#editLabForm');
+            form.action = "/super_admin/edit_laboratory/" + id;
+        });
+    });
+</script>
+{% endblock %}

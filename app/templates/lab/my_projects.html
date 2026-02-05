@@ -425,7 +425,76 @@
             font-size: 1.1rem;
         }
     }
+
+    /* Student List Styles */
+    .students-section {
+        margin-top: 1.5rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        padding-top: 1.5rem;
+    }
+
+    .students-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .student-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .student-item:hover {
+        background: rgba(102, 126, 234, 0.1);
+        transform: translateX(5px);
+    }
+
+    .student-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%);
+        color: white;
+        border-radius: 50%;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .student-info {
+        flex: 1;
+    }
+
+    .student-name {
+        color: var(--ita-blue, #1b396a);
+        font-weight: 700;
+        font-size: 0.95rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .student-control {
+        color: #6c757d;
+        font-size: 0.8rem;
+        font-family: 'Courier New', monospace;
+    }
+
+    .empty-students {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: #6c757d;
+        font-size: 0.95rem;
+    }
 </style>
+
 
 <div class="container-fluid">
     <div class="projects-header">
@@ -499,11 +568,13 @@
                                     <div class="quota-container">
                                         {% set percentage = (project.quota_current / project.quota_total * 100)|int if
                                         project.quota_total > 0 else 0 %}
+                                        {% set progress_class = 'high' if percentage >= 90 else 'medium' if percentage
+                                        >= 50 else 'low' %}
                                         <div class="progress-bar-custom">
-                                            <div class="progress-fill {% if percentage >= 90 %}high{% elif percentage >= 50 %}medium{% else %}low{% endif %}"
-                                                role="progressbar" aria-label="Progreso de cupo"
-                                                aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100"
-                                                style="width: {{ percentage }}%"></div>
+                                            <div class="progress-fill {{ progress_class }}" role="progressbar"
+                                                aria-label="Progreso de cupo" aria-valuenow="{{ percentage }}"
+                                                aria-valuemin="0" aria-valuemax="100" style="width: {{ percentage }}%;">
+                                            </div>
                                         </div>
                                         <div class="quota-text">
                                             <strong>{{ project.quota_current }}</strong> de {{ project.quota_total }}
@@ -616,16 +687,89 @@
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <!-- Botón Reactivar -->
-                                    <form action="{{ url_for('auth.toggle_project_status', project_id=project.id) }}"
-                                        method="POST">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="btn btn-sm btn-success fw-bold">
-                                            <i class="fas fa-undo"></i> Reactivar
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <button class="btn-detail" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#detail-history-{{ project.id }}">
+                                            <i class="fas fa-eye"></i> Detalle
                                         </button>
-                                    </form>
+
+                                        <!-- Botón Reactivar -->
+                                        <form
+                                            action="{{ url_for('auth.toggle_project_status', project_id=project.id) }}"
+                                            method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold h-100">
+                                                <i class="fas fa-undo"></i> Reactivar
+                                            </button>
+                                        </form>
+                                    </div>
+
                                 </td>
                             </tr>
+                            <tr class="collapse detail-row" id="detail-history-{{ project.id }}">
+                                <td colspan="5" class="p-0">
+                                    <div class="detail-content">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="detail-section">
+                                                    <h6 class="detail-title">
+                                                        <i class="fas fa-bullseye"></i>
+                                                        Objetivo
+                                                    </h6>
+                                                    <p class="detail-text">{{ project.objectives if project.objectives
+                                                        else 'Sin objetivo registrado.' }}</p>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="detail-section">
+                                                    <h6 class="detail-title">
+                                                        <i class="fas fa-list-ul"></i>
+                                                        Actividades
+                                                    </h6>
+                                                    <p class="detail-text">{{ project.activities }}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Students Section -->
+                                        <div class="students-section">
+                                            <h6 class="detail-title mb-3">
+                                                <i class="fas fa-user-graduate"></i>
+                                                Historial de Alumnos
+                                            </h6>
+
+                                            {% if project.requests_received %}
+                                            <div class="row g-3">
+                                                {% for req in project.requests_received %}
+                                                <div class="col-md-6 col-lg-4">
+                                                    <div class="student-item">
+                                                        <div class="student-icon">
+                                                            <i class="fas fa-user"></i>
+                                                        </div>
+                                                        <div class="student-info">
+                                                            <div class="student-name">{{ req.student.full_name }}</div>
+                                                            <div class="student-control">
+                                                                {{ req.student.control_number }}
+                                                                <span class="badge bg-secondary ms-1"
+                                                                    style="font-size: 0.7em;">{{ req.status.value
+                                                                    }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                            {% else %}
+                                            <div class="empty-students bg-light rounded">
+                                                <div class="mb-2"><i class="fas fa-inbox fa-2x opacity-25"></i></div>
+                                                <div>No hubo alumnos registrados en este proyecto.</div>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+
                             {% endfor %}
                             {% else %}
                             <tr>

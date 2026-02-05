@@ -1,0 +1,321 @@
+/* Global Styles & Variables */
+:root {
+    --ita-blue: #1b396a;
+    --ita-blue-light: #2d4a7c;
+    --ita-gold: #b2945d;
+    --ita-gold-light: #c4a66d;
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.3);
+    --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+}
+
+/* Glassmorphism Headers */
+.main-dashboard-header {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 2.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+}
+
+.main-dashboard-header h2 {
+    color: var(--ita-blue, #1b396a);
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    font-size: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.main-dashboard-header h2 i {
+    color: var(--ita-gold, #b2945d);
+    font-size: 1.5rem;
+}
+
+.main-dashboard-header p {
+    color: #6c757d;
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* Modern Cards */
+.modern-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    height: 100%;
+    overflow: hidden;
+}
+
+.modern-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* Stats Cards (Colored variants) */
+.stats-card-primary {
+    border-top: 5px solid var(--ita-blue);
+}
+
+.stats-card-success {
+    border-top: 5px solid #28a745;
+}
+
+.stats-card-info {
+    border-top: 5px solid #17a2b8;
+}
+
+.stats-card-warning {
+    border-top: 5px solid #ffc107;
+}
+
+.stats-card-body {
+    display: flex;
+    justify-content: space-between;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.stats-card-body>div:first-child {
+    min-width: 0;
+    /* Allow text to shrink/wrap */
+    flex: 1;
+    /* Take up available space */
+}
+
+.stats-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+    /* Prevent shrinking */
+    margin-left: 1rem;
+    /* Ensure spacing */
+}
+
+.stats-icon.primary {
+    background: var(--ita-blue);
+}
+
+.stats-icon.success {
+    background: #28a745;
+}
+
+.stats-icon.info {
+    background: #17a2b8;
+}
+
+.stats-icon.warning {
+    background: #ffc107;
+    color: #fff;
+}
+
+.stats-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--ita-blue);
+    line-height: 1;
+}
+
+.stats-label {
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #6c757d;
+    letter-spacing: 0.5px;
+}
+
+/* Action Cards */
+.action-card {
+    text-align: center;
+    padding: 2.5rem;
+}
+
+.action-card-icon {
+    font-size: 4rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.8;
+}
+
+.action-card-title {
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--ita-blue);
+}
+
+.action-card-text {
+    color: #6c757d;
+    margin-bottom: 2rem;
+}
+
+/* Glass Table */
+.glass-table-container {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(27, 57, 106, 0.05);
+}
+
+/* Buttons */
+.btn-glass-primary {
+    display: inline-block;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--ita-blue) 0%, var(--ita-blue-light) 100%);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(27, 57, 106, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-glass-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(27, 57, 106, 0.4);
+    color: white;
+}
+
+.btn-glass-danger {
+    display: inline-block;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-glass-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+    color: white;
+}
+
+/* Modal Fixes for Z-Index */
+.modal-backdrop {
+    z-index: 10000 !important;
+}
+
+.modal {
+    z-index: 10001 !important;
+}
+
+/* Remove backdrop-filter from modal content to prevent interaction bugs */
+.modal-content {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    /* Ensure solid background if glass effect is causing hit-test issues */
+    background: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Responsiveness */
+@media (max-width: 1200px) {
+    .stats-value {
+        font-size: 2rem;
+    }
+
+    .stats-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 1.25rem;
+    }
+
+    .action-card {
+        padding: 1.5rem;
+    }
+
+    .action-card-icon {
+        font-size: 3rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .main-dashboard-header h2 {
+        font-size: 1.5rem;
+    }
+
+    .stats-card-body {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-dashboard-header {
+        padding: 1.5rem;
+    }
+
+    .main-dashboard-header h2 {
+        font-size: 1.3rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .stats-card-body {
+        align-items: center;
+    }
+
+    .stats-value {
+        font-size: 2.25rem;
+    }
+
+    .stats-icon {
+        width: 60px;
+        height: 60px;
+        font-size: 1.5rem;
+    }
+
+    .action-card {
+        padding: 2rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .main-dashboard-header {
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stats-value {
+        font-size: 1.75rem;
+    }
+
+    .action-card-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .action-card-title {
+        font-size: 1.2rem;
+    }
+}

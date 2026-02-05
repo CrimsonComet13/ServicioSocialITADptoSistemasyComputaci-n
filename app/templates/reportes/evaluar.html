@@ -484,21 +484,22 @@
                         </thead>
                         <tbody>
                             {% set criterios = [
-                                "Cumple en tiempo y forma con actividades",
-                                "Trabaja en equipo y se adapta",
-                                "Muestra liderazgo",
-                                "Organiza su tiempo y es proactivo",
-                                "Interpreta la realidad y aporta soluciones",
-                                "Realiza sugerencias innovadoras",
-                                "Tiene iniciativa y espíritu de servicio"
+                            "Cumple en tiempo y forma con actividades",
+                            "Trabaja en equipo y se adapta",
+                            "Muestra liderazgo",
+                            "Organiza su tiempo y es proactivo",
+                            "Interpreta la realidad y aporta soluciones",
+                            "Realiza sugerencias innovadoras",
+                            "Tiene iniciativa y espíritu de servicio"
                             ] %}
                             {% for criterio in criterios %}
+                            {% set outer_index = loop.index %}
                             <tr>
                                 <td class="criteria-text">{{ criterio }}</td>
                                 {% for v in range(5) %}
                                 <td class="radio-cell">
                                     <label class="custom-radio">
-                                        <input type="radio" name="ev_jefe_{{ loop.index }}" value="{{ v }}" required>
+                                        <input type="radio" name="ev_jefe_{{ outer_index }}" value="{{ v }}" required>
                                     </label>
                                 </td>
                                 {% endfor %}
@@ -514,18 +515,23 @@
                     <i class="fas fa-comment-alt"></i>
                     Observaciones del responsable del proyecto
                 </label>
-                <textarea name="obs_jefe" class="textarea-custom" required placeholder="Escribe tus observaciones sobre el desempeño del estudiante..."></textarea>
+                <textarea name="obs_jefe" class="textarea-custom" required
+                    placeholder="Escribe tus observaciones sobre el desempeño del estudiante..."></textarea>
             </div>
 
             <div class="actions-section">
-                <a href="{{ url_for('auth.lab_pending_evaluations') }}" class="btn-cancel">
-                    <i class="fas fa-times"></i>
-                    Cancelar
-                </a>
-                <button type="submit" class="btn-submit">
-                    <i class="fas fa-check-circle"></i>
-                    Finalizar Evaluación
-                </button>
+                {% if current_user.role == 'dept_chief' %}
+                <a href="{{ url_for('auth.admin_evaluaciones_dashboard') }}" class="btn-cancel">
+                    {% else %}
+                    <a href="{{ url_for('auth.lab_evaluaciones_dashboard') }}" class="btn-cancel">
+                        {% endif %}
+                        <i class="fas fa-times"></i>
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-check-circle"></i>
+                        Finalizar Evaluación
+                    </button>
             </div>
         </div>
     </form>

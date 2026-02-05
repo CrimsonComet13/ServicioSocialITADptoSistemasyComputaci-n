@@ -9,7 +9,7 @@ class Role(enum.Enum):
     STUDENT = "student"
     LAB_CHIEF = "lab_chief"
     DEPT_CHIEF = "dept_chief"
-    SUPER_ADMIN = "super_admin"
+    SUPER_ADMIN = "sys_admin"
 
 class RequestStatus(enum.Enum):
     PENDIENTE = "pendiente"          
@@ -55,12 +55,13 @@ class User(UserMixin, db.Model):
     # --------------------------------------------
 
     password_hash = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.Enum(Role), nullable=False)
+    role = db.Column(db.String(50), nullable=False)
     
     # Campos escolares
     career = db.Column(db.String(100), nullable=True)
     semester = db.Column(db.Integer, nullable=True)
     credits = db.Column(db.Integer, default=0) # Requerido para la solicitud
+    department = db.Column(db.String(150), nullable=True)
     
     # Relaciones existentes
     managed_projects = db.relationship('Project', backref='manager', lazy=True)
@@ -110,6 +111,11 @@ class ServiceRequest(db.Model):
     status = db.Column(db.Enum(RequestStatus), default=RequestStatus.PENDIENTE)
     request_date = db.Column(db.DateTime, default=datetime.utcnow)
     
+    # Template versions used at creation time
+    solicitud_template = db.Column(db.String(255), nullable=True)
+    aceptacion_template = db.Column(db.String(255), nullable=True)
+    
+    
     # Relación inversa para acceder a req.project.name
     project = db.relationship('Project', backref='requests_received')
     
@@ -127,6 +133,10 @@ class ReporteBimestral(db.Model):
     horas_bimestre = db.Column(db.Integer, nullable=False)
     horas_acumuladas = db.Column(db.Integer, nullable=False)
     actividades = db.Column(db.Text, nullable=False)  # Guardadas como JSON o texto separado
+    
+    # Template version
+    template_filename = db.Column(db.String(255), nullable=True)
+
 
     # Evaluación del Responsable (Criterios 1-7, escala 0-4)
     eval_resp_1 = db.Column(db.Integer, default=0)
@@ -156,6 +166,11 @@ class ReporteFinal(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     service_request_id = db.Column(db.Integer, db.ForeignKey('service_requests.id'), nullable=False)
+    
+    # Template version
+    template_filename = db.Column(db.String(255), nullable=True)
+    
+    # Contenido del Alumno
     
     # Contenido del Alumno
     presentacion = db.Column(db.Text)

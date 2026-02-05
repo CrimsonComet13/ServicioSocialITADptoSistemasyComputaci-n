@@ -40,7 +40,7 @@ def reseed_all():
         admin = User(
             control_number="ADMIN01",
             full_name="DR. JORGE NORBERTO MONDRAGÓN REYES",
-            role=Role.DEPT_CHIEF,
+            role=Role.DEPT_CHIEF.value,
             email="direccion@aguascalientes.tecnm.mx",
             first_name="JORGE NORBERTO",
             last_name_paterno="MONDRAGÓN",
@@ -52,7 +52,7 @@ def reseed_all():
         jefe_sistemas = User(
             control_number="JEFE01",
             full_name="DRA. ANA MARÍA LÓPEZ",
-            role=Role.LAB_CHIEF,
+            role=Role.LAB_CHIEF.value,
             email="ana.lopez@aguascalientes.tecnm.mx",
             lab_id=lab1.id
         )
@@ -61,7 +61,7 @@ def reseed_all():
         jefe_electronica = User(
             control_number="JEFE02",
             full_name="ING. ROBERTO CARLOS SOTO",
-            role=Role.LAB_CHIEF,
+            role=Role.LAB_CHIEF.value,
             email="roberto.soto@aguascalientes.tecnm.mx",
             lab_id=lab2.id
         )
@@ -70,7 +70,7 @@ def reseed_all():
         jefe_ciencias = User(
             control_number="JEFE03",
             full_name="M.C. PATRICIA JIMÉNEZ",
-            role=Role.LAB_CHIEF,
+            role=Role.LAB_CHIEF.value,
             email="patricia.jimenez@aguascalientes.tecnm.mx",
             lab_id=lab3.id
         )
@@ -92,7 +92,7 @@ def reseed_all():
                 phone=f"449000000{i}",
                 email=f"l{nc}@aguascalientes.tecnm.mx",
                 address=f"CALLE PRUEBA #{i}, COLONIA CENTRO",
-                role=Role.STUDENT,
+                role=Role.STUDENT.value,
                 career=carreras[i % len(carreras)],
                 semester=7 + (i % 3),
                 credits=200 + (i * 5)

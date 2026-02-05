@@ -655,10 +655,38 @@
                         </button>
                     </form>
 
-                    <div class="alert alert-secondary text-center small mb-0">
-                        Este proyecto se encuentra en el historial. <br>
-                        Alumnos registrados: {{ project.requests_received|length }}
+                    <div class="students-section">
+                        <div class="detail-label">
+                            <i class="fas fa-user-graduate"></i>
+                            Historial de Alumnos
+                        </div>
+
+                        {% if project.requests_received %}
+                        <ul class="students-list">
+                            {% for req in project.requests_received %}
+                            <li class="student-item">
+                                <div class="student-icon">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="student-info">
+                                    <div class="student-name">{{ req.student.full_name }}</div>
+                                    <div class="student-control">
+                                        {{ req.student.control_number }}
+                                        <span class="badge bg-secondary ms-1" style="font-size: 0.7em;">{{
+                                            req.status.value }}</span>
+                                    </div>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <div class="empty-students">
+                            <div><i class="fas fa-inbox"></i></div>
+                            <div>No hubo alumnos inscritos</div>
+                        </div>
+                        {% endif %}
                     </div>
+
                 </div>
             </div>
             {% endfor %}

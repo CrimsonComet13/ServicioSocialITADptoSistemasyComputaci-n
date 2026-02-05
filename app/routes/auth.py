@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file
+from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, abort, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from app.models import User, Project, ServiceRequest, RequestStatus, ReporteBimestral, Laboratory, Role, ReporteFinal
 from app import db, limiter
@@ -9,6 +9,11 @@ from docx.shared import Pt
 from app.utils import ReporteFinalGenerator
 from app.services import get_student_progress
 import os
+from app.template_manager import TemplateManager
+
+tm = TemplateManager()
+
+
 
 def check_and_save_file(file_stream, project_id, filename):
     """
@@ -71,7 +76,7 @@ def register():
             career=career,
             municipality=municipality,
             state=state,
-            role=Role.STUDENT,
+            role=Role.STUDENT.value,
             is_active=True,
             horas_acumuladas=0
         )
@@ -111,11 +116,10 @@ def login():
 def dashboard_redirect():
     role = current_user.role
     
-    # Manejar caso de string vs enum
-    if hasattr(role, 'value'):
-        role_value = role.value
-    else:
-        role_value = str(role)
+    # Role is now a string
+    role_value = str(role)
+
+    print(f"DEBUG ROLE: {role} (Type: {type(role)}) -> Value: {role_value}")
 
     if role_value == 'student':
         return redirect(url_for('auth.student_dashboard'))
@@ -123,7 +127,7 @@ def dashboard_redirect():
         return redirect(url_for('auth.lab_chief_dashboard'))
     elif role_value == 'dept_chief':
         return redirect(url_for('auth.admin_dashboard'))
-    elif role_value == 'super_admin':
+    elif role_value == 'sys_admin':
         return redirect(url_for('auth.super_admin_dashboard'))
         
     return "Rol no reconocido", 400
@@ -166,8 +170,10 @@ def apply_project(project_id):
     new_request = ServiceRequest(
         student_id=current_user.id,
         project_id=project_id,
-        status=RequestStatus.PENDIENTE
+        status=RequestStatus.PENDIENTE,
+        solicitud_template=tm.get_current_template('solicitud')
     )
+
     
     try:
         db.session.add(new_request)
@@ -186,7 +192,7 @@ def apply_project(project_id):
 @login_required
 def view_requests():
     # Solo permitimos la entrada si es Jefe de Departamento
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         flash('No tienes permisos para acceder aquí.', 'danger')
         return redirect(url_for('auth.dashboard_redirect'))
     
@@ -199,14 +205,14 @@ def view_requests():
 @auth_bp.route('/super-admin/dashboard')
 @login_required
 def super_admin_dashboard():
-    if current_user.role.value != 'super_admin':
+    if current_user.role != 'sys_admin':
         flash('Acceso denegado.', 'danger')
         return redirect(url_for('auth.dashboard_redirect'))
         
     total_labs = Laboratory.query.count()
-    total_admins = User.query.filter_by(role=Role.DEPT_CHIEF).count()
-    total_chiefs = User.query.filter_by(role=Role.LAB_CHIEF).count()
-    total_students = User.query.filter_by(role=Role.STUDENT).count()
+    total_admins = User.query.filter_by(role=Role.DEPT_CHIEF.value).count()
+    total_chiefs = User.query.filter_by(role=Role.LAB_CHIEF.value).count()
+    total_students = User.query.filter_by(role=Role.STUDENT.value).count()
     
     return render_template('super_admin/dashboard.html',
                            total_labs=total_labs,
@@ -219,14 +225,14 @@ def super_admin_dashboard():
 @auth_bp.route('/admin/dashboard')
 @login_required
 def admin_dashboard():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         flash('No tienes permisos de Administrador.', 'danger')
         return redirect(url_for('auth.dashboard_redirect'))
     
     # Contadores para el dashboard
     total_labs = Laboratory.query.count()
-    total_chiefs = User.query.filter_by(role=Role.LAB_CHIEF).count()
-    total_students = User.query.filter_by(role=Role.STUDENT).count()
+    total_chiefs = User.query.filter_by(role=Role.LAB_CHIEF.value).count()
+    total_students = User.query.filter_by(role=Role.STUDENT.value).count()
     pending_reqs = ServiceRequest.query.filter_by(status=RequestStatus.PENDIENTE).count()
     
     return render_template('admin/admin_dashboard.html', 
@@ -240,7 +246,7 @@ def admin_dashboard():
 @auth_bp.route('/admin/labs', methods=['GET', 'POST'])
 @login_required
 def manage_labs():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
     if request.method == 'POST':
@@ -264,7 +270,7 @@ def manage_labs():
 @auth_bp.route('/admin/labs/edit/<int:lab_id>', methods=['POST'])
 @login_required
 def edit_lab(lab_id):
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return "No autorizado", 403
         
     lab = Laboratory.query.get_or_404(lab_id)
@@ -284,7 +290,7 @@ def edit_lab(lab_id):
 @auth_bp.route('/admin/labs/delete/<int:lab_id>', methods=['POST'])
 @login_required
 def delete_lab(lab_id):
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return "No autorizado", 403
         
     lab = Laboratory.query.get_or_404(lab_id)
@@ -309,7 +315,7 @@ def delete_lab(lab_id):
 @auth_bp.route('/admin/chiefs', methods=['GET', 'POST'])
 @login_required
 def manage_chiefs():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
     if request.method == 'POST':
@@ -327,7 +333,7 @@ def manage_chiefs():
                 new_chief = User(
                     full_name=full_name,
                     control_number=control_number,
-                    role=Role.LAB_CHIEF,
+                    role=Role.LAB_CHIEF.value,
                     lab_id=lab_id
                 )
                 new_chief.set_password(password)
@@ -338,14 +344,14 @@ def manage_chiefs():
             db.session.rollback()
             flash(f'Error al registrar jefe: {e}', 'danger')
             
-    chiefs = User.query.filter_by(role=Role.LAB_CHIEF).all()
+    chiefs = User.query.filter_by(role=Role.LAB_CHIEF.value).all()
     labs = Laboratory.query.all()
     return render_template('admin/manage_chiefs.html', chiefs=chiefs, labs=labs)
 
 @auth_bp.route('/admin/chiefs/delete/<int:user_id>', methods=['POST'])
 @login_required
 def delete_chief(user_id):
-    if current_user.role.value != 'dept_chief': return "No autorizado", 403
+    if current_user.role != 'dept_chief': return "No autorizado", 403
     
     chief = User.query.get_or_404(user_id)
     try:
@@ -362,7 +368,7 @@ def delete_chief(user_id):
 @auth_bp.route('/admin/my-projects')
 @login_required
 def admin_my_projects():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
     # El admin ve sus propios proyectos (donde él es lab_chief_id)
@@ -396,9 +402,10 @@ def toggle_project_status(project_id):
         flash(f"Error al cambiar el estado del proyecto: {str(e)}", "danger")
         
     # Redireccionar según el rol
-    if current_user.role.value == 'dept_chief':
+    # Redireccionar según el rol
+    if current_user.role == 'dept_chief':
         return redirect(url_for('auth.admin_my_projects'))
-    elif current_user.role.value == 'lab_chief':
+    elif current_user.role == 'lab_chief':
         return redirect(url_for('auth.lab_my_projects'))
     
     return redirect(url_for('auth.dashboard_redirect'))
@@ -406,7 +413,7 @@ def toggle_project_status(project_id):
 @auth_bp.route('/admin/create-project', methods=['POST'])
 @login_required
 def admin_create_project():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
     try:
@@ -438,13 +445,13 @@ def admin_create_project():
 @auth_bp.route('/admin/manage-students-global')
 @login_required
 def admin_students_global():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
     search = request.args.get('search', '').strip()
     only_complete = request.args.get('only_complete') == 'true'
     
-    query = User.query.filter_by(role=Role.STUDENT)
+    query = User.query.filter_by(role=Role.STUDENT.value)
     
     if search:
         query = query.filter(
@@ -468,7 +475,7 @@ def admin_students_global():
 @auth_bp.route('/admin/approve/<int:request_id>', methods=['POST'])
 @login_required
 def approve_request(request_id):
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         return "No autorizado", 403
         
     req = ServiceRequest.query.get_or_404(request_id)
@@ -486,7 +493,7 @@ def approve_request(request_id):
 @auth_bp.route('/lab/manage')
 @login_required
 def lab_manage_requests():
-    if current_user.role.value != 'lab_chief':
+    if current_user.role != 'lab_chief':
         flash('Acceso denegado.', 'danger')
         return redirect(url_for('auth.dashboard_redirect'))
     
@@ -503,7 +510,7 @@ def lab_manage_requests():
 @auth_bp.route('/lab/accept/<int:request_id>', methods=['POST'])
 @login_required
 def lab_accept_student(request_id):
-    if current_user.role.value != 'lab_chief':
+    if current_user.role != 'lab_chief':
         return "No autorizado", 403
         
     req = ServiceRequest.query.get_or_404(request_id)
@@ -512,8 +519,12 @@ def lab_accept_student(request_id):
     req.status = RequestStatus.EN_PROCESO
     req.start_date = datetime.utcnow().date()
     
+    # Registramos el template de aceptación vigente
+    req.aceptacion_template = tm.get_current_template('aceptacion')
+    
     # Actualizamos el cupo del proyecto
     req.project.quota_current += 1
+
     
     try:
         db.session.commit()
@@ -536,7 +547,14 @@ def download_solicitud():
         flash("Debes seleccionar un proyecto primero.", "warning")
         return redirect(url_for('auth.dashboard_redirect'))
 
-    template_path = "app/static/templates/oficio_solicitud.docx"
+    # Usar template guardado o actual como fallback
+    template_file = req.solicitud_template or tm.get_current_template('solicitud')
+    template_path = tm.get_template_path(template_file)
+    
+    # Fallback extra si no existe el archivo
+    if not os.path.exists(template_path):
+        template_path = "app/static/templates/oficio_solicitud.docx"
+
     now = datetime.now()
     
     meses_es = {
@@ -666,7 +684,13 @@ def download_acceptance():
         flash("Aún no tienes un oficio de aceptación generado.", "warning")
         return redirect(url_for('auth.dashboard_redirect'))
 
-    template_path = "app/static/templates/oficio_aceptacion.docx"
+    # Usar template guardado o actual como fallback
+    template_file = req.aceptacion_template or tm.get_current_template('aceptacion')
+    template_path = tm.get_template_path(template_file)
+
+    if not os.path.exists(template_path):
+        template_path = "app/static/templates/oficio_aceptacion.docx"
+
     try:
         doc = Document(template_path)
         # Lógica de reemplazo simple para la aceptación
@@ -699,7 +723,7 @@ def download_acceptance():
 @auth_bp.route('/lab-chief/dashboard')
 @login_required
 def lab_chief_dashboard():
-    role = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+    role = str(current_user.role)
     
     if role != 'lab_chief':
         flash("Acceso no autorizado.", "danger")
@@ -725,7 +749,7 @@ def lab_chief_dashboard():
 @login_required
 def create_project():
     # Validación robusta del rol
-    user_role = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+    user_role = str(current_user.role)
     
     if user_role != 'lab_chief':
         flash("No tienes permisos de Jefe de Laboratorio.", "danger")
@@ -768,7 +792,7 @@ def create_project():
 @auth_bp.route('/lab-chief/approve-student/<int:request_id>', methods=['POST'])
 @login_required
 def lab_approve_student(request_id):
-    if current_user.role.value != 'lab_chief' and current_user.role.value != 'dept_chief':
+    if current_user.role != 'lab_chief' and current_user.role != 'dept_chief':
         return "No autorizado", 403
         
     req = ServiceRequest.query.get_or_404(request_id)
@@ -777,8 +801,12 @@ def lab_approve_student(request_id):
     req.status = RequestStatus.EN_PROCESO
     req.start_date = datetime.utcnow().date()
     
+    # Registramos el template de aceptación vigente
+    req.aceptacion_template = tm.get_current_template('aceptacion')
+    
     # Actualizamos el cupo del proyecto
     req.project.quota_current += 1
+
     
     try:
         db.session.commit()
@@ -818,7 +846,7 @@ def lab_statistics():
 @login_required
 def lab_manage_students():
     # Validación de rol
-    user_role = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
+    user_role = str(current_user.role)
     if user_role != 'lab_chief':
         return redirect(url_for('auth.dashboard_redirect'))
 
@@ -838,7 +866,7 @@ def lab_manage_students():
 @login_required
 def lab_student_reports(estudiante_id):
     # Validación de rol
-    if current_user.role.value != 'lab_chief':
+    if current_user.role != 'lab_chief':
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
     
@@ -868,7 +896,7 @@ def lab_student_reports(estudiante_id):
 @login_required
 def lab_unenroll_student(estudiante_id):
     # Validación de rol
-    if current_user.role.value != 'lab_chief':
+    if current_user.role != 'lab_chief':
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
     
@@ -899,7 +927,7 @@ def lab_unenroll_student(estudiante_id):
 @auth_bp.route('/lab-chief/evaluaciones')
 @login_required
 def lab_evaluaciones_dashboard():
-    if current_user.role.value != 'lab_chief':
+    if current_user.role != 'lab_chief':
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.login'))
 
@@ -927,7 +955,7 @@ def lab_evaluaciones_dashboard():
 @auth_bp.route('/evaluar-reporte/<int:id>', methods=['GET', 'POST'])
 @login_required
 def evaluar_reporte(id):
-    if current_user.role.value not in ['lab_chief', 'dept_chief']:
+    if current_user.role not in ['lab_chief', 'dept_chief']:
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.login'))
 
@@ -936,7 +964,7 @@ def evaluar_reporte(id):
     # Verify the report belongs to a project managed by this user (lab chief or admin)
     if reporte.service_request.project.lab_chief_id != current_user.id:
         flash("No tienes permisos para evaluar este reporte.", "danger")
-        if current_user.role.value == 'dept_chief':
+        if current_user.role == 'dept_chief':
              return redirect(url_for('auth.admin_evaluaciones_dashboard'))
         return redirect(url_for('auth.lab_evaluaciones_dashboard'))
 
@@ -961,7 +989,7 @@ def evaluar_reporte(id):
 
             flash('Error al guardar la evaluación.', 'danger')
 
-        if current_user.role.value == 'dept_chief':
+        if current_user.role == 'dept_chief':
              return redirect(url_for('auth.admin_evaluaciones_dashboard'))
         return redirect(url_for('auth.lab_evaluaciones_dashboard'))
 
@@ -1000,12 +1028,14 @@ def reporte_bimestral():
             horas_bimestre=horas_bimestre_actual,
             horas_acumuladas=horas_acumuladas_calc, # Corregido: ahora se calcula
             actividades="|".join(lista_actividades),
-            # Aquí se capturan todas las evaluaciones del 0 al 4
+            # se capturan todas las evaluaciones del 0 al 4
             auto_est_1=request.form.get('est_1'), 
             # ... resto de campos (asegúrate de que todos los campos nullable=False estén presentes)
             # service_request_id no es directamente de user_id, sino de la solicitud activa
-            service_request_id=current_user.requests[0].id if current_user.requests else None
+            service_request_id=current_user.requests[0].id if current_user.requests else None,
+            template_filename=tm.get_current_template('bimestral')
         )
+
         if nuevo_reporte.service_request_id is None:
             flash('Debes tener una solicitud de servicio social activa para enviar un reporte.', 'danger')
             return redirect(url_for('auth.student_dashboard_reportes'))
@@ -1023,7 +1053,7 @@ def reporte_bimestral():
 @login_required
 def project_catalog():
     # Validación de rol
-    if current_user.role.value != 'student':
+    if current_user.role != 'student':
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
     
@@ -1087,8 +1117,10 @@ def nuevo_reporte():
             actividades="|".join(lista_actividades),
             observaciones_est=request.form.get('obs_est'),
             estado='Pendiente',
-            service_request_id=active_request.id
+            service_request_id=active_request.id,
+            template_filename=tm.get_current_template('bimestral')
         )
+
         
         # Guardar autoevaluación
         for i in range(1, 9):
@@ -1113,7 +1145,7 @@ def student_my_project():
 @auth_bp.route('/admin/evaluaciones')
 @login_required
 def admin_evaluaciones_dashboard():
-    if current_user.role.value != 'dept_chief':
+    if current_user.role != 'dept_chief':
         flash("Acceso no autorizado.", "danger")
         return redirect(url_for('auth.login'))
 
@@ -1131,17 +1163,27 @@ def descargar_reporte_bimestral(id):
     # Verificación de permisos
     is_owner = reporte.service_request.student_id == current_user.id
     is_lab_chief = reporte.service_request.project.lab_chief_id == current_user.id
-    is_admin = current_user.role.value == 'dept_chief'
+    is_admin = current_user.role == 'dept_chief'
     
     if not (is_owner or is_lab_chief or is_admin): 
         flash("No tienes permiso para descargar este reporte.", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
 
-    template_path = "app/static/templates/reporte_bimestral.docx"
+        return redirect(url_for('auth.dashboard_redirect'))
+
+    # Determinar template
+    template_file = reporte.template_filename or tm.get_current_template('bimestral')
+    template_path = tm.get_template_path(template_file)
+    
+    # Fallback si el archivo versionado no existe (ej. borrado manual)
+    if not os.path.exists(template_path):
+        template_path = "app/static/templates/reporte_bimestral.docx"
+
     from app.utils import ReporteBimestralGenerator
+
     
     filename = f"Reporte_{reporte.numero_reporte}_{reporte.service_request.student.control_number}.docx"
-    saved_path = os.path.join("app/static/generated_docs", f"project_{reporte.service_request.project_id}", filename)
+    saved_path = os.path.abspath(os.path.join("app/static/generated_docs", f"project_{reporte.service_request.project_id}", filename))
     
     if os.path.exists(saved_path):
         return send_file(saved_path, as_attachment=True, download_name=filename)
@@ -1180,8 +1222,12 @@ def student_final_report():
     
     if request.method == 'POST':
         if not reporte:
-            reporte = ReporteFinal(service_request_id=active_request.id)
+            reporte = ReporteFinal(
+                service_request_id=active_request.id,
+                template_filename=tm.get_current_template('final')
+            )
             db.session.add(reporte)
+
             
         # Captura de datos del formulario
         reporte.presentacion = request.form.get('presentacion')
@@ -1229,7 +1275,7 @@ def student_final_report():
 @login_required
 def lab_chief_final_report(id):
     # Validar permisos (Jefe o Admin)
-    if current_user.role.value not in ['lab_chief', 'dept_chief']:
+    if current_user.role not in ['lab_chief', 'dept_chief']:
         flash("Acceso no autorizado", "danger")
         return redirect(url_for('auth.login'))
         
@@ -1264,7 +1310,7 @@ def lab_chief_final_report(id):
         try:
             db.session.commit()
             flash("Evaluación de Reporte Final guardada.", "success")
-            if current_user.role.value == 'dept_chief':
+            if current_user.role == 'dept_chief':
                 return redirect(url_for('auth.admin_evaluaciones_dashboard'))
             return redirect(url_for('auth.lab_evaluaciones_dashboard'))
         except Exception as e:
@@ -1303,14 +1349,21 @@ def descargar_reporte_final(id):
     # Solo puede descargar: el estudiante dueño o el jefe del proyecto
     is_owner = reporte.service_request.student_id == current_user.id
     is_chief = reporte.service_request.project.lab_chief_id == current_user.id
-    is_admin = current_user.role.value == 'dept_chief'
+    is_admin = current_user.role == 'dept_chief'
     
     if not (is_owner or is_chief or is_admin):
         flash("No tienes permiso para descargar este reporte.", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
     
     # 3. Definir la ruta de la plantilla
-    template_path = "app/static/templates/Reporte_Final.docx"
+    # 3. Definir la ruta de la plantilla
+    template_file = reporte.template_filename or tm.get_current_template('final')
+    template_path = tm.get_template_path(template_file)
+    
+    if not os.path.exists(template_path):
+        # Fallback a default
+        template_path = "app/static/templates/Reporte_Final.docx"
+
     
     try:
         # 4. Verificar que la plantilla existe
@@ -1364,13 +1417,14 @@ def descargar_reporte_final(id):
 @auth_bp.route('/super-admin/admins', methods=['GET', 'POST'])
 @login_required
 def manage_admins():
-    if current_user.role.value != 'super_admin':
+    if current_user.role != 'sys_admin':
         return redirect(url_for('auth.dashboard_redirect'))
         
     if request.method == 'POST':
         try:
             full_name = request.form.get('full_name').upper()
             control_number = request.form.get('control_number')
+            department = request.form.get('department').upper() if request.form.get('department') else None
             password = request.form.get('password')
             
             if User.query.filter_by(control_number=control_number).first():
@@ -1379,7 +1433,8 @@ def manage_admins():
                 new_admin = User(
                     full_name=full_name,
                     control_number=control_number,
-                    role=Role.DEPT_CHIEF
+                    department=department,
+                    role=Role.DEPT_CHIEF.value
                 )
                 new_admin.set_password(password)
                 db.session.add(new_admin)
@@ -1389,13 +1444,37 @@ def manage_admins():
             db.session.rollback()
             flash(f'Error al crear administrador: {e}', 'danger')
             
-    admins = User.query.filter_by(role=Role.DEPT_CHIEF).all()
+    admins = User.query.filter_by(role=Role.DEPT_CHIEF.value).all()
     return render_template('super_admin/manage_admins.html', admins=admins)
+
+@auth_bp.route('/super-admin/admins/edit/<int:user_id>', methods=['POST'])
+@login_required
+def edit_admin(user_id):
+    if current_user.role != 'sys_admin': return "No autorizado", 403
+    
+    admin = User.query.get_or_404(user_id)
+    try:
+        admin.full_name = request.form.get('full_name').upper()
+        admin.control_number = request.form.get('control_number')
+        admin.department = request.form.get('department').upper() if request.form.get('department') else None
+        
+        password = request.form.get('password')
+        if password:
+            admin.set_password(password)
+            
+        db.session.commit()
+        flash('Administrador actualizado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_admins'))
+
 
 @auth_bp.route('/super-admin/admins/delete/<int:user_id>', methods=['POST'])
 @login_required
 def delete_admin(user_id):
-    if current_user.role.value != 'super_admin': return "No autorizado", 403
+    if current_user.role != 'sys_admin': return "No autorizado", 403
     
     admin = User.query.get_or_404(user_id)
     try:
@@ -1411,21 +1490,22 @@ def delete_admin(user_id):
 @auth_bp.route('/super-admin/formats')
 @login_required
 def manage_formats():
-    if current_user.role.value != 'super_admin':
+    if current_user.role != 'sys_admin':
         return redirect(url_for('auth.dashboard_redirect'))
         
     formats = [
-        {"name": "Oficio de Solicitud", "filename": "oficio_solicitud.docx"},
-        {"name": "Oficio de Aceptación", "filename": "oficio_aceptacion.docx"}, 
-        {"name": "Reporte Bimestral", "filename": "reporte_bimestral.docx"},
-        {"name": "Reporte Final", "filename": "Reporte_Final.docx"}
+        {"name": "Oficio de Solicitud", "filename": tm.get_current_template('solicitud'), "key": "oficio_solicitud"},
+        {"name": "Oficio de Aceptación", "filename": tm.get_current_template('aceptacion'), "key": "oficio_aceptacion"}, 
+        {"name": "Reporte Bimestral", "filename": tm.get_current_template('bimestral'), "key": "reporte_bimestral"},
+        {"name": "Reporte Final", "filename": tm.get_current_template('final'), "key": "reporte_final"}
     ]
     return render_template('super_admin/manage_formats.html', formats=formats)
+
 
 @auth_bp.route('/super-admin/upload-format', methods=['POST'])
 @login_required
 def upload_format():
-    if current_user.role.value != 'super_admin': return "No autorizado", 403
+    if current_user.role != 'sys_admin': return "No autorizado", 403
     
     if 'file' not in request.files:
         flash('No se seleccionó ningún archivo.', 'warning')
@@ -1440,11 +1520,305 @@ def upload_format():
         
     if file and filename:
         import os
-        save_path = os.path.join("app/static/templates", filename)
-        try:
-            file.save(save_path)
-            flash(f'Archivo {filename} actualizado correctamente.', 'success')
-        except Exception as e:
-            flash(f'Error al guardar el archivo: {e}', 'danger')
+        from datetime import datetime
+        
+        # Generar nombre versionado
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        name_only, ext = os.path.splitext(filename)
+        new_filename = f"{name_only}_{timestamp}{ext}"
+        
+        save_path = os.path.join("app/static/templates", new_filename)
+        
+        # Mapeo de filename original -> template key
+        # Esto asume que el input hidden 'filename' en el HTML envía el nombre base (ej. oficio_solicitud.docx)
+        # O necesitamos un nuevo campo 'key' en el form.
+        # Vamos a inferir la key basado en el filename original esperado.
+        
+        key_map = {
+            "oficio_solicitud.docx": "oficio_solicitud",
+            "oficio_aceptacion.docx": "oficio_aceptacion",
+            "reporte_bimestral.docx": "reporte_bimestral",
+            "Reporte_Final.docx": "reporte_final"
+        }
+        
+        # Si el usuario sube algo con nombre distinto, esto puede fallar. 
+        # Lo ideal es modificar el form para enviar la 'key'.
+        # Por ahora, checkeamos keys.
+        
+        target_key = request.form.get('key') # Vamos a añadir este campo al form HTML
+        
+        if not target_key:
+             # Fallback: intentar adivinar por el nombre
+             target_key = key_map.get(filename)
+        
+        if target_key:
+            try:
+                file.save(save_path)
+                
+                # Actualizar config
+                tm.update_template(target_key, new_filename)
+                
+                flash(f'Archivo actualizado correctamente. Nueva versión: {new_filename}', 'success')
+            except Exception as e:
+                flash(f'Error al guardar el archivo: {e}', 'danger')
+        else:
+            flash('No se pudo identificar el tipo de formato. Asegúrate de usar el formulario correcto.', 'danger')
             
     return redirect(url_for('auth.manage_formats'))
+
+
+# --- GESTIÓN DE LABORATORIOS ---
+@auth_bp.route('/super_admin/manage_laboratories', methods=['GET', 'POST'])
+@login_required
+def manage_laboratories():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    if request.method == 'POST':
+        name = request.form.get('name')
+        location = request.form.get('location')
+        description = request.form.get('description')
+        
+        if name and location:
+            new_lab = Laboratory(name=name, location=location, description=description)
+            try:
+                db.session.add(new_lab)
+                db.session.commit()
+                flash('Laboratorio creado exitosamente.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error al crear el laboratorio: {str(e)}', 'danger')
+        else:
+            flash('Por favor completa todos los campos requeridos.', 'warning')
+            
+        return redirect(url_for('auth.manage_laboratories'))
+
+    try:
+        laboratories = Laboratory.query.all()
+    except Exception as e:
+        laboratories = []
+        flash(f'Error al cargar laboratorios: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_laboratories.html', laboratories=laboratories)
+
+@auth_bp.route('/super_admin/delete_laboratory/<int:lab_id>', methods=['POST'])
+@login_required
+def delete_laboratory(lab_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    lab = Laboratory.query.get_or_404(lab_id)
+    try:
+        # Verificar si tiene jefes asignados
+        if lab.chiefs:
+            flash('No se puede eliminar el laboratorio porque tiene jefes de laboratorio asignados.', 'warning')
+        else:
+            db.session.delete(lab)
+            db.session.commit()
+            flash('Laboratorio eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar el laboratorio: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_laboratories'))
+
+@auth_bp.route('/super_admin/edit_laboratory/<int:lab_id>', methods=['POST'])
+@login_required
+def edit_laboratory(lab_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    lab = Laboratory.query.get_or_404(lab_id)
+    
+    try:
+        lab.name = request.form.get('name')
+        lab.location = request.form.get('location')
+        lab.description = request.form.get('description')
+        
+        db.session.commit()
+        flash('Laboratorio actualizado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar el laboratorio: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_laboratories'))
+
+# --- GESTIÓN DE JEFES DE LAB ---
+@auth_bp.route('/super_admin/manage_lab_chiefs', methods=['GET', 'POST'])
+@login_required
+def manage_lab_chiefs():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    if request.method == 'POST':
+        control_number = request.form.get('control_number')
+        full_name = request.form.get('full_name').upper()
+        password = request.form.get('password')
+        lab_id = request.form.get('lab_id')
+
+        user_exists = User.query.filter_by(control_number=control_number).first()
+        if user_exists:
+            flash('El usuario ya existe.', 'danger')
+        else:
+            try:
+                new_chief = User(
+                    control_number=control_number,
+                    full_name=full_name,
+                    role='lab_chief',
+                    lab_id=lab_id
+                )
+                new_chief.set_password(password)
+                db.session.add(new_chief)
+                db.session.commit()
+                flash('Jefe de Laboratorio creado exitosamente.', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error al crear el usuario: {str(e)}', 'danger')
+        
+        return redirect(url_for('auth.manage_lab_chiefs'))
+
+    try:
+        chiefs = User.query.filter_by(role='lab_chief').all()
+        laboratories = Laboratory.query.all()
+    except Exception as e:
+        chiefs = []
+        laboratories = []
+        flash(f'Error al cargar datos: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_lab_chiefs.html', chiefs=chiefs, laboratories=laboratories)
+
+@auth_bp.route('/super_admin/manage_lab_chiefs/edit/<int:user_id>', methods=['POST'])
+@login_required
+def edit_lab_chief(user_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    user = User.query.get_or_404(user_id)
+    if user.role != 'lab_chief':
+        return "No autorizado", 403
+
+    try:
+        user.full_name = request.form.get('full_name').upper()
+        user.control_number = request.form.get('control_number')
+        user.lab_id = request.form.get('lab_id')
+        
+        password = request.form.get('password')
+        if password:
+            user.set_password(password)
+            
+        db.session.commit()
+        flash('Jefe de Laboratorio actualizado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_lab_chiefs'))
+
+
+@auth_bp.route('/super_admin/delete_lab_chief/<int:user_id>', methods=['POST'])
+@login_required
+def delete_lab_chief(user_id):
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    user = User.query.get_or_404(user_id)
+    if user.role != 'lab_chief':
+        flash('El usuario no es un Jefe de Laboratorio.', 'danger')
+        return redirect(url_for('auth.manage_lab_chiefs'))
+
+    try:
+        db.session.delete(user)
+        db.session.commit()
+        flash('Jefe de Laboratorio eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar el usuario: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_lab_chiefs'))
+
+# --- LISTA DE ALUMNOS ---
+@auth_bp.route('/super_admin/manage_students', methods=['GET', 'POST'])
+@login_required
+def manage_students():
+    if current_user.role != 'sys_admin':
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    if request.method == 'POST':
+        try:
+            full_name = request.form.get('full_name').upper()
+            control_number = request.form.get('control_number')
+            password = request.form.get('password')
+            career = request.form.get('career')
+            semester = request.form.get('semester')
+            
+            if User.query.filter_by(control_number=control_number).first():
+                flash('El alumno ya existe.', 'warning')
+            else:
+                new_student = User(
+                    full_name=full_name,
+                    control_number=control_number,
+                    role='student',
+                    career=career,
+                    semester=semester,
+                    horas_acumuladas=0
+                )
+                new_student.set_password(password)
+                db.session.add(new_student)
+                db.session.commit()
+                flash('Alumno registrado exitosamente.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error al crear alumno: {str(e)}', 'danger')
+        return redirect(url_for('auth.manage_students'))
+    
+    try:
+        students = User.query.filter_by(role='student').all()
+    except Exception as e:
+        students = []
+        flash(f'Error al cargar alumnos: {str(e)}', 'danger')
+        
+    return render_template('super_admin/manage_students.html', students=students)
+
+@auth_bp.route('/super_admin/edit_student/<int:user_id>', methods=['POST'])
+@login_required
+def edit_student(user_id):
+    if current_user.role != 'sys_admin':
+        return "No autorizado", 403
+        
+    student = User.query.get_or_404(user_id)
+    
+    try:
+        student.full_name = request.form.get('full_name').upper()
+        student.control_number = request.form.get('control_number')
+        student.career = request.form.get('career')
+        student.semester = request.form.get('semester')
+        
+        password = request.form.get('password')
+        if password:
+            student.set_password(password)
+            
+        db.session.commit()
+        flash('Datos del alumno actualizados.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al actualizar: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_students'))
+
+@auth_bp.route('/super_admin/delete_student/<int:user_id>', methods=['POST'])
+@login_required
+def delete_student(user_id):
+    if current_user.role != 'sys_admin':
+        return "No autorizado", 403
+        
+    student = User.query.get_or_404(user_id)
+    
+    try:
+        db.session.delete(student)
+        db.session.commit()
+        flash('Alumno eliminado correctamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al eliminar: {str(e)}', 'danger')
+        
+    return redirect(url_for('auth.manage_students'))
