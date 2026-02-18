@@ -160,11 +160,98 @@ class ReporteFinalGenerator:
         while len(actividades_list) < 8:
             actividades_list.append({"desc": "", "logro": "", "evid": ""})
         
+        # Import necesario para imágenes
+        from docxtpl import InlineImage
+        from docx.shared import Cm
+        from flask import current_app
+        import os
+        
+        # Helper function para calcular dimensiones óptimas
+        def get_optimal_image_size(img_path):
+            """
+            Calcula el tamaño óptimo para la imagen en el documento.
+            Retorna (width_cm, height_cm) o None si hay error.
+            """
+            try:
+                from PIL import Image
+                
+                with Image.open(img_path) as img:
+                    width_px, height_px = img.size
+                    aspect_ratio = width_px / height_px
+                    
+                    # Límites máximos (ajustables según el template)
+                    MAX_WIDTH_CM = 8.0   # Ancho máximo en cm
+                    MAX_HEIGHT_CM = 6.0  # Alto máximo en cm
+                    
+                    # Calcular dimensiones manteniendo aspect ratio
+                    if aspect_ratio > 1:  # Imagen horizontal
+                        width_cm = min(MAX_WIDTH_CM, MAX_WIDTH_CM)
+                        height_cm = width_cm / aspect_ratio
+                        
+                        # Si la altura excede el máximo, recalcular
+                        if height_cm > MAX_HEIGHT_CM:
+                            height_cm = MAX_HEIGHT_CM
+                            width_cm = height_cm * aspect_ratio
+                    else:  # Imagen vertical o cuadrada
+                        height_cm = min(MAX_HEIGHT_CM, MAX_HEIGHT_CM)
+                        width_cm = height_cm * aspect_ratio
+                        
+                        # Si el ancho excede el máximo, recalcular
+                        if width_cm > MAX_WIDTH_CM:
+                            width_cm = MAX_WIDTH_CM
+                            height_cm = width_cm / aspect_ratio
+                    
+                    return (width_cm, height_cm)
+            except Exception as e:
+                print(f"Error calculando dimensiones de imagen: {e}")
+                return None
+        
         for i in range(1, 9):
             act = actividades_list[i - 1]
             context[f'act_desc_{i}'] = act.get('desc', '')
             context[f'act_logro_{i}'] = act.get('logro', '')
-            context[f'act_evid_{i}'] = act.get('evid', '')
+            
+            # Procesar evidencia: si es imagen, crear InlineImage
+            evid = act.get('evid', '')
+            if evid.startswith('IMG:'):
+                # Extraer nombre de archivo
+                filename = evid.replace('IMG:', '')
+                # Construir ruta completa
+                img_path = os.path.join(
+                    current_app.static_folder, 
+                    'uploads', 
+                    'evidence', 
+                    f'project_{req.project_id}', 
+                    filename
+                )
+                
+                # Verificar que existe
+                if os.path.exists(img_path):
+                    try:
+                        # Calcular dimensiones óptimas
+                        dimensions = get_optimal_image_size(img_path)
+                        
+                        if dimensions:
+                            width_cm, height_cm = dimensions
+                            # Crear imagen inline con dimensiones calculadas
+                            context[f'act_evid_{i}'] = InlineImage(
+                                doc, 
+                                img_path, 
+                                width=Cm(width_cm),
+                                height=Cm(height_cm)
+                            )
+                        else:
+                            # Fallback a tamaño fijo si falla el cálculo
+                            context[f'act_evid_{i}'] = InlineImage(doc, img_path, width=Cm(6))
+                    except Exception as e:
+                        # Si falla, poner texto de error
+                        context[f'act_evid_{i}'] = f"[Error al cargar imagen: {filename}]"
+                        print(f"Error al insertar imagen {filename}: {e}")
+                else:
+                    context[f'act_evid_{i}'] = f"[Imagen no encontrada: {filename}]"
+            else:
+                # Es texto/link normal
+                context[f'act_evid_{i}'] = evid
         
         # Autoevaluación Estudiante (auto_est_1..8)
         for i in range(1, 9):
@@ -182,6 +269,119 @@ class ReporteFinalGenerator:
                 context[f'r{i}_{v}'] = 'X' if valor == v else ''
                 context[f'eval_resp_{i}_{v}'] = 'X' if valor == v else ''
                 context[f'resp_{i}_{v}'] = 'X' if valor == v else ''
+        
+        doc.render(context)
+        file_stream = io.BytesIO()
+        doc.save(file_stream)
+        file_stream.seek(0)
+        return file_stream
+
+class CartaTerminacionGenerator:
+    """
+    Generador de Carta de Terminación en formato Word usando docxtpl.
+    """
+    @staticmethod
+    def generar_docx(student, project, template_path):
+        doc = DocxTemplate(template_path)
+        
+        # Fecha de emisión actual
+        now = datetime.now()
+        meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+        fecha_emision = f"{now.day} de {meses[now.month-1]} de {now.year}"
+        
+        # Formato de fechas del proyecto
+        p_inicio = project.start_date.strftime('%d de %B de %Y') if project.start_date else ''
+        p_fin = project.end_date.strftime('%d de %B de %Y') if project.end_date else ''
+        
+        # Traducir meses en fechas de proyecto si es necesario (simple replace)
+        for i, mes in enumerate(meses):
+             eng_month = datetime(2000, i+1, 1).strftime('%B')
+             p_inicio = p_inicio.replace(eng_month, mes)
+             p_fin = p_fin.replace(eng_month, mes)
+
+        context = {
+            "nombre_estudiante": (student.full_name or "").upper(),
+            "num_control": student.control_number,
+            "carrera": (student.career or "").upper(),
+            "proyecto": (project.name or "").upper(),
+            "periodo_inicio": p_inicio,
+            "periodo_fin": p_fin,
+            "fecha_emision": fecha_emision,
+            "folio_anio": str(now.year)
+        }
+        
+        doc.render(context)
+        file_stream = io.BytesIO()
+        doc.save(file_stream)
+        file_stream.seek(0)
+        return file_stream
+
+class CartaAceptacionGenerator:
+    """
+    Generador de Carta de Aceptación en formato Word usando docxtpl.
+    """
+    @staticmethod
+    def generar_docx(student, project, template_path):
+        doc = DocxTemplate(template_path)
+        
+        # Fecha de emisión actual
+        now = datetime.now()
+        meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+        fecha_emision = f"{now.day} de {meses[now.month-1]} de {now.year}"
+        
+        # Formato de fechas del proyecto
+        p_inicio = project.start_date.strftime('%d de %B de %Y') if project.start_date else ''
+        p_fin = project.end_date.strftime('%d de %B de %Y') if project.end_date else ''
+        
+        # Traducir meses en fechas de proyecto si es necesario (simple replace)
+        for i, mes in enumerate(meses):
+             eng_month = datetime(2000, i+1, 1).strftime('%B')
+             p_inicio = p_inicio.replace(eng_month, mes)
+             p_fin = p_fin.replace(eng_month, mes)
+
+        context = {
+            "nombre_estudiante": (student.full_name or "").upper(),
+            "num_control": student.control_number,
+            "carrera": (student.career or "").upper(),
+            "proyecto": (project.name or "").upper(),
+            "periodo_inicio": p_inicio,
+            "periodo_fin": p_fin,
+            "fecha_emision": fecha_emision,
+            "folio_anio": str(now.year)
+        }
+        
+        doc.render(context)
+        file_stream = io.BytesIO()
+        doc.save(file_stream)
+        file_stream.seek(0)
+        return file_stream
+
+class OficioPresentacionGenerator:
+    """
+    Generador de Oficio de Presentación en formato Word.
+    Se genera cuando el estudiante tiene estatus EN_PROCESO (Aceptado por Jefe y Depto).
+    """
+    @staticmethod
+    def generar_docx(student, project, template_path):
+        doc = DocxTemplate(template_path)
+        
+        now = datetime.now()
+        meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+        fecha_emision = f"{now.day} de {meses[now.month-1]} de {now.year}"
+        
+        context = {
+            "nombre_estudiante": (student.full_name or "").upper(),
+            "num_control": student.control_number,
+            "carrera": (student.career or "").upper(),
+            "dependencia": "INSTITUTO TECNOLÓGICO DE AGUASCALIENTES",
+            "proyecto": (project.name or "").upper(),
+            "responsable": (project.manager.full_name or "").upper() if project.manager else "POR ASIGNAR",
+            "fecha_emision": fecha_emision,
+            "folio_anio": str(now.year)
+        }
         
         doc.render(context)
         file_stream = io.BytesIO()

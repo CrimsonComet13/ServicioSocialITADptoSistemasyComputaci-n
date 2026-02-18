@@ -499,7 +499,109 @@
             font-size: 1.1rem;
         }
     }
+
+    /* Custom Action Buttons */
+    .btn-action {
+        padding: 0.625rem 1rem;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.875rem;
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        text-transform: none;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-action:active {
+        transform: translateY(0);
+    }
+
+    /* Ver - Cyan/Turquoise */
+    .btn-action-view {
+        background: linear-gradient(135deg, #00bcd4 0%, #00acc1 100%);
+        box-shadow: 0 2px 8px rgba(0, 188, 212, 0.3);
+    }
+
+    .btn-action-view:hover {
+        background: linear-gradient(135deg, #00acc1 0%, #0097a7 100%);
+        box-shadow: 0 4px 12px rgba(0, 188, 212, 0.4);
+    }
+
+    /* Editar - Yellow */
+    .btn-action-edit {
+        background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+        box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
+        color: #000;
+    }
+
+    .btn-action-edit:hover {
+        background: linear-gradient(135deg, #ffb300 0%, #ffa000 100%);
+        box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+        color: #000;
+    }
+
+    /* Eliminar - Red */
+    .btn-action-delete {
+        background: linear-gradient(135deg, #f44336 0%, #e53935 100%);
+        box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+    }
+
+    .btn-action-delete:hover {
+        background: linear-gradient(135deg, #e53935 0%, #d32f2f 100%);
+        box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
+    }
+
+    /* Archivar - Yellow Outline */
+    .btn-action-archive {
+        background: transparent;
+        border: 2px solid #ffc107;
+        color: #ffc107;
+        font-weight: 700;
+        padding: 0.625rem 1rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .btn-action-archive:hover {
+        background: #ffc107;
+        color: #000;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+    }
+
+    .btn-action-archive:active {
+        transform: translateY(0);
+    }
 </style>
+
+<!-- Page Header -->
+<div class="admin-projects-header">
+    <h1>
+        <i class="fas fa-folder-open"></i>
+        Mis Proyectos
+    </h1>
+    <button type="button" class="btn-create-project" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+        <i class="fas fa-plus-circle"></i>
+        Nuevo Proyecto
+    </button>
+</div>
 
 <!-- Navigation Tabs -->
 <ul class="nav nav-tabs nav-pills mb-4" id="projectTabs" role="tablist" style="border-bottom: none; gap: 1rem;">
@@ -556,11 +658,27 @@
 
                     <div class="divider"></div>
 
+                    <!-- Botones de Acción CRUD -->
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn-action btn-action-view flex-fill"
+                            onclick="viewProjectDetails({{ project.id }})" title="Ver Detalles">
+                            <i class="fas fa-eye me-1"></i> Ver
+                        </button>
+                        <button type="button" class="btn-action btn-action-edit flex-fill"
+                            onclick="editProject({{ project.id }})" title="Editar Proyecto">
+                            <i class="fas fa-edit me-1"></i> Editar
+                        </button>
+                        <button type="button" class="btn-action btn-action-delete flex-fill"
+                            onclick="deleteProject({{ project.id }}, '{{ project.name }}')" title="Eliminar Proyecto">
+                            <i class="fas fa-trash me-1"></i> Eliminar
+                        </button>
+                    </div>
+
                     <!-- Botón para Archivar -->
                     <form action="{{ url_for('auth.toggle_project_status', project_id=project.id) }}" method="POST"
                         class="d-grid mb-3">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-outline-warning btn-sm fw-bold">
+                        <button type="submit" class="btn-action btn-action-archive">
                             <i class="fas fa-archive me-1"></i> Finalizar / Archivar
                         </button>
                     </form>
@@ -722,10 +840,32 @@
                     <div class="form-group-modal" style="margin-bottom: 1.25rem;">
                         <label class="form-label-modal">
                             <i class="fas fa-project-diagram"></i>
-                            Nombre del Proyecto
+                            Nombre del Proyecto *
                         </label>
                         <input type="text" name="name" class="form-control-modal" required
                             placeholder="EJ. APOYO EN DEPARTAMENTO DE SISTEMAS">
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-align-left"></i>
+                            Descripción *
+                        </label>
+                        <textarea name="description" class="textarea-modal" rows="2" required
+                            placeholder="Descripción breve del proyecto"></textarea>
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-user-tie"></i>
+                            Jefe de Laboratorio Responsable *
+                        </label>
+                        <select name="lab_chief_id" class="form-select-modal form-control-modal" required>
+                            <option value="">Seleccione un jefe de laboratorio</option>
+                            {% for chief in lab_chiefs %}
+                            <option value="{{ chief.id }}">{{ chief.full_name }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
 
                     <div class="form-row-modal">
@@ -802,4 +942,292 @@
         </form>
     </div>
 </div>
+
+<!-- Modal Editar Proyecto -->
+<div class="modal fade" id="editProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-large">
+        <form id="editProjectForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" id="edit_is_active" name="is_active">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit"></i>
+                        Editar Proyecto
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-project-diagram"></i>
+                            Nombre del Proyecto *
+                        </label>
+                        <input type="text" id="edit_name" name="name" class="form-control-modal" required>
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-align-left"></i>
+                            Descripción *
+                        </label>
+                        <textarea id="edit_description" name="description" class="textarea-modal" rows="2"
+                            required></textarea>
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-user-tie"></i>
+                            Jefe de Laboratorio Responsable *
+                        </label>
+                        <select id="edit_lab_chief_id" name="lab_chief_id" class="form-select-modal form-control-modal"
+                            required>
+                            <option value="">Seleccione un jefe de laboratorio</option>
+                            {% for chief in lab_chiefs %}
+                            <option value="{{ chief.id }}">{{ chief.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-row-modal">
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-tag"></i>
+                                Tipo de Proyecto
+                            </label>
+                            <select id="edit_project_type" name="project_type"
+                                class="form-select-modal form-control-modal">
+                                <option value="Educación para adultos">Educación para adultos</option>
+                                <option value="Actividades deportivas">Actividades deportivas</option>
+                                <option value="Desarrollo de comunidad">Desarrollo de comunidad</option>
+                                <option value="Actividades culturales">Actividades culturales</option>
+                                <option value="Actividades cívicas">Actividades cívicas</option>
+                                <option value="Apoyo a la salud">Apoyo a la salud</option>
+                                <option value="Desarrollo Sustentable">Desarrollo Sustentable</option>
+                                <option value="Medio ambiente">Medio ambiente</option>
+                                <option value="Otros">Otros (Apoyo Administrativo)</option>
+                            </select>
+                        </div>
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-users"></i>
+                                Cupo Total
+                            </label>
+                            <input type="number" id="edit_quota_total" name="quota_total" class="form-control-modal"
+                                min="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row-modal">
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar-alt"></i>
+                                Fecha Inicio
+                            </label>
+                            <input type="date" id="edit_start_date" name="start_date" class="form-control-modal"
+                                required>
+                        </div>
+                        <div class="form-group-modal">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar-check"></i>
+                                Fecha Fin
+                            </label>
+                            <input type="date" id="edit_end_date" name="end_date" class="form-control-modal" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group-modal" style="margin-bottom: 1.25rem;">
+                        <label class="form-label-modal">
+                            <i class="fas fa-bullseye"></i>
+                            Objetivos
+                        </label>
+                        <textarea id="edit_objectives" name="objectives" class="textarea-modal" rows="2"></textarea>
+                    </div>
+
+                    <div class="form-group-modal">
+                        <label class="form-label-modal">
+                            <i class="fas fa-list-ul"></i>
+                            Actividades
+                        </label>
+                        <textarea id="edit_activities" name="activities" class="textarea-modal" rows="3"
+                            required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-save"></i>
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Ver Detalles -->
+<div class="modal fade" id="viewDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-large">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle"></i>
+                    Detalles del Proyecto
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="projectDetailsContent">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Ver detalles del proyecto
+    function viewProjectDetails(projectId) {
+        const modal = new bootstrap.Modal(document.getElementById('viewDetailsModal'));
+        const content = document.getElementById('projectDetailsContent');
+
+        // Mostrar loading
+        content.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    `;
+
+        modal.show();
+
+        // Obtener detalles
+        fetch(`/admin/project/${projectId}/details`)
+            .then(response => response.json())
+            .then(data => {
+                content.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-project-diagram me-2"></i>Nombre</h6>
+                        <p class="mb-0">${data.name}</p>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-align-left me-2"></i>Descripción</h6>
+                        <p class="mb-0">${data.description || 'N/A'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-tag me-2"></i>Tipo</h6>
+                        <p class="mb-0">${data.project_type}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-user-tie me-2"></i>Responsable</h6>
+                        <p class="mb-0">${data.lab_chief.name}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-calendar-alt me-2"></i>Fecha Inicio</h6>
+                        <p class="mb-0">${data.start_date}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-calendar-check me-2"></i>Fecha Fin</h6>
+                        <p class="mb-0">${data.end_date}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-users me-2"></i>Cupo</h6>
+                        <p class="mb-0">${data.quota_current} / ${data.quota_total}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-toggle-on me-2"></i>Estado</h6>
+                        <p class="mb-0">${data.is_active ? '<span class="badge bg-success">Activo</span>' : '<span class="badge bg-secondary">Inactivo</span>'}</p>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-bullseye me-2"></i>Objetivos</h6>
+                        <p class="mb-0">${data.objectives || 'N/A'}</p>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-2"><i class="fas fa-list-ul me-2"></i>Actividades</h6>
+                        <p class="mb-0" style="white-space: pre-wrap;">${data.activities}</p>
+                    </div>
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-3"><i class="fas fa-user-graduate me-2"></i>Estudiantes Asignados (${data.students.length})</h6>
+                        ${data.students.length > 0 ? `
+                            <div class="list-group">
+                                ${data.students.map(s => `
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>${s.full_name}</strong><br>
+                                            <small class="text-muted">${s.control_number}</small>
+                                        </div>
+                                        <span class="badge bg-info">${s.horas_acumuladas} hrs</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : '<p class="text-muted">No hay estudiantes asignados</p>'}
+                    </div>
+                </div>
+            `;
+            })
+            .catch(error => {
+                content.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error al cargar los detalles del proyecto
+                </div>
+            `;
+            });
+    }
+
+    // Editar proyecto
+    function editProject(projectId) {
+        // Obtener detalles del proyecto
+        fetch(`/admin/project/${projectId}/details`)
+            .then(response => response.json())
+            .then(data => {
+                // Llenar formulario
+                document.getElementById('edit_name').value = data.name;
+                document.getElementById('edit_description').value = data.description || '';
+                document.getElementById('edit_lab_chief_id').value = data.lab_chief.id || '';
+                document.getElementById('edit_project_type').value = data.project_type;
+                document.getElementById('edit_quota_total').value = data.quota_total;
+                document.getElementById('edit_start_date').value = data.start_date;
+                document.getElementById('edit_end_date').value = data.end_date;
+                document.getElementById('edit_objectives').value = data.objectives || '';
+                document.getElementById('edit_activities').value = data.activities;
+                document.getElementById('edit_is_active').value = data.is_active ? 'on' : '';
+
+                // Actualizar action del formulario
+                document.getElementById('editProjectForm').action = `/admin/project/${projectId}/update`;
+
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('editProjectModal'));
+                modal.show();
+            })
+            .catch(error => {
+                alert('Error al cargar los datos del proyecto');
+            });
+    }
+
+    // Eliminar proyecto
+    function deleteProject(projectId, projectName) {
+        if (confirm(`¿Está seguro que desea eliminar el proyecto "${projectName}"?\n\nEsta acción no se puede deshacer.`)) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/admin/project/${projectId}/delete`;
+
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = 'csrf_token';
+            csrf.value = '{{ csrf_token() }}';
+            form.appendChild(csrf);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
 {% endblock %}

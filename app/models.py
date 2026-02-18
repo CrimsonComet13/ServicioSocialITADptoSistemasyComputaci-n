@@ -63,10 +63,7 @@ class User(UserMixin, db.Model):
     credits = db.Column(db.Integer, default=0) # Requerido para la solicitud
     department = db.Column(db.String(150), nullable=True)
     
-    # Relaciones existentes
-    managed_projects = db.relationship('Project', backref='manager', lazy=True)
-    requests = db.relationship('ServiceRequest', backref='student', lazy=True)
-
+    
     # --- NUEVA RELACIÓN CON LABORATORIO ---
     lab_id = db.Column(db.Integer, db.ForeignKey('laboratories.id'), nullable=True)
     laboratory = db.relationship('Laboratory', backref='chiefs')
@@ -99,7 +96,12 @@ class Project(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     
     lab_chief_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    dept_chief_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)  # Jefe de Departamento
     project_type = db.Column(db.String(100), default="Otros")
+    
+    # Relaciones
+    manager = db.relationship('User', foreign_keys=[lab_chief_id])
+    dept_chief = db.relationship('User', foreign_keys=[dept_chief_id])
 
 class ServiceRequest(db.Model):
     __tablename__ = 'service_requests'
@@ -118,6 +120,9 @@ class ServiceRequest(db.Model):
     
     # Relación inversa para acceder a req.project.name
     project = db.relationship('Project', backref='requests_received')
+    
+    # Relación con User para acceder a student.requests
+    student = db.relationship('User', backref='requests', foreign_keys=[student_id])
     
     # Nueva relación inversa con ReporteBimestral
     reports_bimestrales = db.relationship('ReporteBimestral', backref='service_request', lazy=True)

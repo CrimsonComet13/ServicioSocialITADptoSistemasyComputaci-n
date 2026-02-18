@@ -14,15 +14,17 @@ class TemplateManager:
         'solicitud': 'oficio_solicitud',
         'aceptacion': 'oficio_aceptacion',
         'bimestral': 'reporte_bimestral',
-        'final': 'reporte_final'
+        'final': 'reporte_final',
+        'carta_terminacion': 'carta_terminacion'
     }
     
     # Defaults in case config file doesn't exist
     DEFAULTS = {
         'oficio_solicitud': 'oficio_solicitud.docx',
-        'oficio_aceptacion': 'oficio_aceptacion.docx',
+        'oficio_aceptacion': 'Carta_Aceptacion.docx',
         'reporte_bimestral': 'reporte_bimestral.docx',
-        'reporte_final': 'Reporte_Final.docx'
+        'reporte_final': 'Reporte_Final.docx',
+        'carta_terminacion': 'Carta_Terminacion.docx'
     }
 
     def __new__(cls):

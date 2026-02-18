@@ -360,14 +360,101 @@
             max-width: 180px;
         }
     }
+
+    /* Custom Action Buttons */
+    .btn-action {
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 0.75rem;
+        border: none;
+        color: white;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .btn-action.btn-sm {
+        padding: 0.375rem 0.625rem;
+        font-size: 0.7rem;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-action:active {
+        transform: translateY(0);
+    }
+
+    /* Ver - Cyan */
+    .btn-action-view {
+        background: linear-gradient(135deg, #00bcd4 0%, #00acc1 100%);
+        box-shadow: 0 2px 6px rgba(0, 188, 212, 0.3);
+    }
+
+    .btn-action-view:hover {
+        background: linear-gradient(135deg, #00acc1 0%, #0097a7 100%);
+    }
+
+    /* Editar - Yellow */
+    .btn-action-edit {
+        background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+        box-shadow: 0 2px 6px rgba(255, 193, 7, 0.3);
+        color: #000;
+    }
+
+    .btn-action-edit:hover {
+        background: linear-gradient(135deg, #ffb300 0%, #ffa000 100%);
+        color: #000;
+    }
+
+    /* Eliminar - Red */
+    .btn-action-delete {
+        background: linear-gradient(135deg, #f44336 0%, #e53935 100%);
+        box-shadow: 0 2px 6px rgba(244, 67, 54, 0.3);
+    }
+
+    .btn-action-delete:hover {
+        background: linear-gradient(135deg, #e53935 0%, #d32f2f 100%);
+    }
+
+    /* Create Button */
+    .btn-create-project {
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #a68550 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(178, 148, 93, 0.3);
+    }
+
+    .btn-create-project:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(178, 148, 93, 0.4);
+        background: linear-gradient(135deg, #a68550 0%, #9a7a47 100%);
+    }
 </style>
 
 <div class="directory-container py-4">
-    <div class="directory-header">
+    <div class="directory-header d-flex justify-content-between align-items-center">
         <h1>
             <i class="fas fa-users-viewfinder"></i>
             Directorio Global de Alumnos
         </h1>
+        <button class="btn-create-project" data-bs-toggle="modal" data-bs-target="#createStudentModal">
+            <i class="fas fa-user-plus"></i> Nuevo Estudiante
+        </button>
     </div>
 
     <!-- Search Card -->
@@ -460,14 +547,564 @@
                         </td>
                         <td data-label="Progreso">
                             <div class="progress-wrapper">
-                                {{ render_progress_bar(student.progress.porcentaje_total,
-                                student.progress.bimestre_actual, size='mini') }}
+                                <strong style="color: var(--ita-blue, #1b396a); font-size: 1.1rem;">
+                                    {{ student.horas_acumuladas or 0 }} hrs
+                                </strong>
+                                <div style="font-size: 0.75rem; color: #6c757d; margin-top: 0.25rem;">
+                                    {% if student.horas_acumuladas >= 500 %}
+                                    <span style="color: #28a745;">✓ Completo</span>
+                                    {% elif student.horas_acumuladas >= 336 %}
+                                    <span style="color: #ffc107;">Bimestre 2</span>
+                                    {% elif student.horas_acumuladas >= 168 %}
+                                    <span style="color: #17a2b8;">Bimestre 1</span>
+                                    {% else %}
+                                    <span style="color: #dc3545;">Pendiente</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Acciones">
+                            <div class="d-flex gap-1 justify-content-center">
+                                <button type="button" class="btn-action btn-action-view btn-sm"
+                                    onclick="viewStudentDetails({{ student.id }})" title="Ver Detalles">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button type="button" class="btn-action btn-action-edit btn-sm"
+                                    onclick="editStudent({{ student.id }})" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn-action btn-action-delete btn-sm"
+                                    onclick="deleteStudent({{ student.id }}, '{{ student.full_name }}')"
+                                    title="Eliminar">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create modal removed -->
+
+<!-- Edit modal removed -->
+
+<!-- View modal removed -->
+
+<script>
+    // Ver detalles del estudiante
+    function viewStudentDetails(studentId) {
+        const modal = new bootstrap.Modal(document.getElementById('viewStudentModal'));
+        const content = document.getElementById('studentDetailsContent');
+
+        content.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    `;
+
+        modal.show();
+
+        fetch(`/admin/student/${studentId}/details`)
+            .then(response => response.json())
+            .then(data => {
+                const progressPercent = Math.min((data.horas_acumuladas / 500) * 100, 100);
+                let progressLabel = 'Pendiente';
+                let progressColor = '#dc3545';
+                if (data.horas_acumuladas >= 500) {
+                    progressLabel = '✓ Completo';
+                    progressColor = '#28a745';
+                } else if (data.horas_acumuladas >= 336) {
+                    progressLabel = 'Bimestre 2';
+                    progressColor = '#ffc107';
+                } else if (data.horas_acumuladas >= 168) {
+                    progressLabel = 'Bimestre 1';
+                    progressColor = '#17a2b8';
+                }
+
+                content.innerHTML = `
+                <div class="row g-4">
+                    <!-- Información Personal -->
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-3 border-bottom pb-2">
+                            <i class="fas fa-user me-2"></i>Información Personal
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <strong>No. Control:</strong><br>
+                                <span class="text-muted">${data.control_number}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Nombre:</strong><br>
+                                <span class="text-muted">${data.full_name}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Email:</strong><br>
+                                <span class="text-muted">${data.email}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Teléfono:</strong><br>
+                                <span class="text-muted">${data.phone}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Carrera:</strong><br>
+                                <span class="text-muted">${data.career}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Semestre:</strong><br>
+                                <span class="text-muted">${data.semester}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progreso -->
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-3 border-bottom pb-2">
+                            <i class="fas fa-chart-line me-2"></i>Progreso de Servicio Social
+                        </h6>
+                        <div class="mb-2">
+                            <strong>${data.horas_acumuladas} / 500 hrs</strong>
+                            <span class="badge" style="background: ${progressColor}; margin-left: 0.5rem;">${progressLabel}</span>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: ${progressPercent}%; background: ${progressColor};"
+                                 aria-valuenow="${progressPercent}" aria-valuemin="0" aria-valuemax="100">
+                                ${progressPercent.toFixed(1)}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Proyecto Actual -->
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-3 border-bottom pb-2">
+                            <i class="fas fa-project-diagram me-2"></i>Proyecto Actual
+                        </h6>
+                        ${data.current_project ? `
+                            <div class="row g-2">
+                                <div class="col-12"><strong>Proyecto:</strong> ${data.current_project.name}</div>
+                                <div class="col-md-6"><strong>Responsable:</strong> ${data.current_project.lab_chief || 'N/A'}</div>
+                                <div class="col-md-6"><strong>Estado:</strong> <span class="badge bg-info">${data.current_project.status}</span></div>
+                                <div class="col-md-6"><strong>Inicio:</strong> ${data.current_project.start_date || 'N/A'}</div>
+                                <div class="col-md-6"><strong>Fin:</strong> ${data.current_project.end_date || 'N/A'}</div>
+                            </div>
+                        ` : '<p class="text-muted">Sin proyecto asignado</p>'}
+                    </div>
+                    
+                    <!-- Reportes Bimestrales -->
+                    <div class="col-12">
+                        <h6 class="text-primary fw-bold mb-3 border-bottom pb-2">
+                            <i class="fas fa-file-alt me-2"></i>Reportes Bimestrales (${data.reportes.length})
+                        </h6>
+                        ${data.reportes.length > 0 ? `
+                            <div class="list-group">
+                                ${data.reportes.map(r => `
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>Bimestre ${r.bimestre}</strong><br>
+                                                <small class="text-muted">${r.fecha_inicio} - ${r.fecha_fin}</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <strong>${r.horas_reportadas} hrs</strong><br>
+                                                <span class="badge bg-secondary">${r.status}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : '<p class="text-muted">No hay reportes registrados</p>'}
+                    </div>
+                    
+                    <!-- Reporte Final -->
+                    ${data.reporte_final ? `
+                        <div class="col-12">
+                            <h6 class="text-primary fw-bold mb-3 border-bottom pb-2">
+                                <i class="fas fa-file-contract me-2"></i>Reporte Final
+                            </h6>
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Reporte final completado${data.reporte_final.fecha_creacion ? ` el ${data.reporte_final.fecha_creacion}` : ''}<br>
+                                <strong>Total de horas: ${data.reporte_final.horas_totales}</strong>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            })
+            .catch(error => {
+                content.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error al cargar los detalles del estudiante
+                </div>
+            `;
+            });
+    }
+
+    // Editar estudiante
+    function editStudent(studentId) {
+        fetch(`/admin/student/${studentId}/details`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('edit_control_number').value = data.control_number;
+                document.getElementById('edit_full_name').value = data.full_name;
+                document.getElementById('edit_email').value = data.email;
+                document.getElementById('edit_career').value = data.career !== 'N/A' ? data.career : '';
+                document.getElementById('edit_phone').value = data.phone !== 'N/A' ? data.phone : '';
+                document.getElementById('edit_semester').value = data.semester !== 'N/A' ? data.semester : '';
+                document.getElementById('edit_horas_acumuladas').value = data.horas_acumuladas;
+
+                document.getElementById('editStudentForm').action = `/admin/student/${studentId}/update`;
+
+                const modal = new bootstrap.Modal(document.getElementById('editStudentModal'));
+                modal.show();
+            })
+            .catch(error => {
+                alert('Error al cargar los datos del estudiante');
+            });
+    }
+
+    // Eliminar estudiante
+    function deleteStudent(studentId, studentName) {
+        if (confirm(`¿Está seguro que desea eliminar al estudiante "${studentName}"?\n\nEsta acción no se puede deshacer.`)) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/admin/student/${studentId}/delete`;
+
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = 'csrf_token';
+            csrf.value = '{{ csrf_token() }}';
+            form.appendChild(csrf);
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
+{% endblock %}
+
+{% block modals %}
+<style>
+    /* Modal Styles matching System Design */
+    .modal-content {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2c5294 100%);
+        color: white;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 1.5rem;
+    }
+
+    .modal-title {
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.25rem;
+    }
+
+    .modal-title i {
+        color: var(--ita-gold, #b2945d);
+        background: rgba(255, 255, 255, 0.1);
+        padding: 0.5rem;
+        border-radius: 10px;
+        font-size: 1rem;
+    }
+
+    .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+        opacity: 0.8;
+    }
+
+    .btn-close:hover {
+        opacity: 1;
+    }
+
+    .modal-body {
+        padding: 2rem;
+        background: #f8f9fa;
+    }
+
+    .form-label-modal {
+        font-weight: 600;
+        color: var(--ita-blue, #1b396a);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .form-label-modal i {
+        color: var(--ita-gold, #b2945d);
+    }
+
+    .form-control-modal {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control-modal:focus {
+        border-color: var(--ita-gold, #b2945d);
+        box-shadow: 0 0 0 0.25rem rgba(178, 148, 93, 0.15);
+        outline: none;
+    }
+
+    .form-control-modal:disabled {
+        background-color: #e9ecef;
+        opacity: 0.8;
+    }
+
+    .modal-footer {
+        background: white;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        padding: 1.25rem 2rem;
+    }
+
+    .btn-modal-cancel {
+        background: #f1f3f5;
+        color: #495057;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-modal-cancel:hover {
+        background: #e9ecef;
+        color: #212529;
+        transform: translateY(-2px);
+    }
+
+    .btn-modal-submit {
+        background: linear-gradient(135deg, var(--ita-gold, #b2945d) 0%, #a68550 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 12px rgba(178, 148, 93, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .btn-modal-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(178, 148, 93, 0.3);
+        background: linear-gradient(135deg, #a68550 0%, #9a7a47 100%);
+    }
+</style>
+
+<!-- Modal Crear Estudiante -->
+<div class="modal fade" id="createStudentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form action="{{ url_for('auth.admin_create_student') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-user-plus"></i>
+                        Nuevo Estudiante
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-id-card"></i>
+                                No. Control *
+                            </label>
+                            <input type="text" name="control_number" class="form-control-modal" required
+                                placeholder="Ej. 19150001">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-user"></i>
+                                Nombre Completo *
+                            </label>
+                            <input type="text" name="full_name" class="form-control-modal" required
+                                placeholder="Apellido Paterno Materno Nombre">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-envelope"></i>
+                                Email *
+                            </label>
+                            <input type="email" name="email" class="form-control-modal" required
+                                placeholder="estudiante@ejemplo.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-lock"></i>
+                                Contraseña *
+                            </label>
+                            <input type="password" name="password" class="form-control-modal" minlength="6" required
+                                placeholder="Mínimo 6 caracteres">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-graduation-cap"></i>
+                                Carrera *
+                            </label>
+                            <input type="text" name="career" class="form-control-modal" required placeholder="Ej. ISC">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label-modal">
+                                <i class="fas fa-phone"></i>
+                                Teléfono
+                            </label>
+                            <input type="tel" name="phone" class="form-control-modal">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar"></i>
+                                Semestre
+                            </label>
+                            <input type="text" name="semester" class="form-control-modal">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label-modal">
+                                <i class="fas fa-clock"></i>
+                                Horas Iniciales
+                            </label>
+                            <input type="number" name="horas_acumuladas" class="form-control-modal" value="0" min="0">
+                            <small class="text-muted ps-2">Dejar en 0 para estudiantes nuevos</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-save"></i>
+                        Crear Estudiante
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar Estudiante -->
+<div class="modal fade" id="editStudentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form id="editStudentForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit"></i>
+                        Editar Estudiante
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-id-card"></i>
+                                No. Control
+                            </label>
+                            <input type="text" id="edit_control_number" class="form-control-modal" disabled>
+                            <small class="text-muted ps-2">No se puede modificar</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-user"></i>
+                                Nombre Completo *
+                            </label>
+                            <input type="text" id="edit_full_name" name="full_name" class="form-control-modal" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-envelope"></i>
+                                Email *
+                            </label>
+                            <input type="email" id="edit_email" name="email" class="form-control-modal" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-modal">
+                                <i class="fas fa-graduation-cap"></i>
+                                Carrera
+                            </label>
+                            <input type="text" id="edit_career" name="career" class="form-control-modal">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label-modal">
+                                <i class="fas fa-phone"></i>
+                                Teléfono
+                            </label>
+                            <input type="tel" id="edit_phone" name="phone" class="form-control-modal">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label-modal">
+                                <i class="fas fa-calendar"></i>
+                                Semestre
+                            </label>
+                            <input type="text" id="edit_semester" name="semester" class="form-control-modal">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label-modal">
+                                <i class="fas fa-clock"></i>
+                                Horas Acumuladas
+                            </label>
+                            <input type="number" id="edit_horas_acumuladas" name="horas_acumuladas"
+                                class="form-control-modal" min="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn-modal-submit">
+                        <i class="fas fa-save"></i>
+                        Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Ver Detalles -->
+<div class="modal fade" id="viewStudentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle"></i>
+                    Detalles del Estudiante
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="studentDetailsContent">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Cargando información...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cerrar</button>
+            </div>
         </div>
     </div>
 </div>

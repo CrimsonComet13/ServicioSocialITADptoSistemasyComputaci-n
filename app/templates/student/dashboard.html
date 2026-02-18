@@ -433,6 +433,15 @@
                             Descargar Reporte Final
                         </a>
                         {% endif %}
+
+                        {% if progress.total_horas >= 500 %}
+                        <a href="{{ url_for('auth.download_carta_terminacion') }}"
+                           class="btn-download-action btn-download-success"
+                           style="background: linear-gradient(135deg, #6610f2 0%, #520dc2 100%);">
+                            <i class="fas fa-file-contract"></i>
+                            Descargar Carta de Terminación
+                        </a>
+                        {% endif %}
                     </div>
                     {% endif %}
                 </div>

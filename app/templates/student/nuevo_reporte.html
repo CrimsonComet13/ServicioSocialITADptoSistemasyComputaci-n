@@ -474,8 +474,8 @@
                                 <i class="fas fa-clock"></i>
                                 Horas del Bimestre
                             </label>
-                            <input type="number" id="horas_b" name="horas_b" class="form-control-custom" min="1"
-                                max="480" placeholder="Ej: 160" required>
+                            <input type="number" id="horas_b" name="horas_b" class="form-control-custom"
+                                placeholder="Selecciona número de reporte" readonly required>
                         </div>
                         <div class="col-md-3 col-sm-12">
                             <label for="inicio" class="form-label-custom">
@@ -611,4 +611,25 @@
         </div>
     </div>
 </div>
+
+<script>
+    // Auto-populate hours based on report number
+    const reportNumberSelect = document.getElementById('numero_reporte');
+    const hoursInput = document.getElementById('horas_b');
+
+    const REQUIRED_HOURS = {
+        '1': 168,
+        '2': 168,
+        '3': 164
+    };
+
+    reportNumberSelect.addEventListener('change', function () {
+        const reportNum = this.value;
+        if (reportNum && REQUIRED_HOURS[reportNum]) {
+            hoursInput.value = REQUIRED_HOURS[reportNum];
+        } else {
+            hoursInput.value = '';
+        }
+    });
+</script>
 {% endblock %}

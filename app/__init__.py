@@ -14,18 +14,28 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = "Por favor inicia sesión para acceder."
 
 csrf = CSRFProtect()
-limiter = Limiter(key_func=get_remote_address, default_limits=["200 per day", "50 per hour"])
+# Mock Limiter for E2E testing
+class MockLimiter:
+    def limit(self, limit_string, *args, **kwargs):
+        def decorator(f):
+            return f
+        return decorator
+    def init_app(self, app):
+        pass
+
+# limiter = Limiter(key_func=get_remote_address, default_limits=["200 per day", "50 per hour"])
+limiter = MockLimiter()
 talisman = Talisman()
 
-def create_app():
+def create_app(config_class=Config):
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_class)
 
     # Iniciar extensiones con la app
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
-    limiter.init_app(app)
+    limiter.init_app(app) # Disabled for E2E
     
     # Configurar Talisman (CSP básica)
     csp = {

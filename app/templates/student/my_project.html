@@ -522,136 +522,140 @@
     </div>
 
     {% if not solicitud %}
-        <div class="empty-project-card">
-            <div class="empty-icon">
-                <i class="fas fa-folder-open"></i>
-            </div>
-            <h4 class="empty-title">Aún no has seleccionado un proyecto</h4>
-            <p class="empty-description">
-                Para comenzar tu servicio social, primero debes elegir un proyecto del catálogo disponible.
-            </p>
-            <a href="{{ url_for('auth.project_catalog') }}" class="btn-goto-catalog">
-                <i class="fas fa-list"></i>
-                Ir al Catálogo de Proyectos
-            </a>
+    <div class="empty-project-card">
+        <div class="empty-icon">
+            <i class="fas fa-folder-open"></i>
         </div>
+        <h4 class="empty-title">Aún no has seleccionado un proyecto</h4>
+        <p class="empty-description">
+            Para comenzar tu servicio social, primero debes elegir un proyecto del catálogo disponible.
+        </p>
+        <a href="{{ url_for('auth.project_catalog') }}" class="btn-goto-catalog">
+            <i class="fas fa-list"></i>
+            Ir al Catálogo de Proyectos
+        </a>
+    </div>
     {% else %}
-        <div class="project-card">
-            <div class="project-card-header">
-                <h5>
-                    <i class="fas fa-info-circle"></i>
-                    Detalles del Proyecto
-                </h5>
-            </div>
-            
-            <div class="project-card-body">
-                <div class="row">
-                    <div class="col-lg-8 col-md-12">
-                        <h3 class="project-title">{{ solicitud.project.name }}</h3>
-                        
-                        <span class="status-badge {% if solicitud.status.value == 'pendiente' %}status-pendiente{% elif solicitud.status.value == 'en_proceso' %}status-en_proceso{% else %}status-finalizado{% endif %}">
-                            <i class="fas fa-circle" style="font-size: 0.5rem;"></i>
-                            Estado: {{ solicitud.status.value | upper }}
-                        </span>
-                        
-                        <div class="divider"></div>
-                        
-                        <div class="project-info-grid">
-                            <div class="info-item">
-                                <div class="info-label">
-                                    <i class="fas fa-user-tie"></i>
-                                    Responsable
-                                </div>
-                                <p class="info-value">
-                                    {{ solicitud.project.manager.full_name if solicitud.project.manager else 'Por asignar' }}
-                                </p>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">
-                                    <i class="fas fa-tag"></i>
-                                    Tipo de Proyecto
-                                </div>
-                                <p class="info-value">{{ solicitud.project.project_type }}</p>
-                            </div>
-                        </div>
+    <div class="project-card">
+        <div class="project-card-header">
+            <h5>
+                <i class="fas fa-info-circle"></i>
+                Detalles del Proyecto
+            </h5>
+        </div>
 
-                        <div class="activities-section">
-                            <div class="activities-label">
-                                <i class="fas fa-list-ul"></i>
-                                Actividades
+        <div class="project-card-body">
+            <div class="row">
+                <div class="col-lg-8 col-md-12">
+                    <h3 class="project-title">{{ solicitud.project.name }}</h3>
+
+                    <span
+                        class="status-badge {% if solicitud.status.value == 'pendiente' %}status-pendiente{% elif solicitud.status.value == 'en_proceso' %}status-en_proceso{% else %}status-finalizado{% endif %}">
+                        <i class="fas fa-circle" style="font-size: 0.5rem;"></i>
+                        Estado: {{ solicitud.status.value | upper }}
+                    </span>
+
+                    <div class="divider"></div>
+
+                    <div class="project-info-grid">
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-user-tie"></i>
+                                Responsable
                             </div>
-                            <p class="activities-text">{{ solicitud.project.activities }}</p>
+                            <p class="info-value">
+                                {{ solicitud.project.manager.full_name if solicitud.project.manager else 'Por asignar'
+                                }}
+                            </p>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">
+                                <i class="fas fa-tag"></i>
+                                Tipo de Proyecto
+                            </div>
+                            <p class="info-value">{{ solicitud.project.project_type }}</p>
                         </div>
                     </div>
 
-                    <div class="col-lg-4 col-md-12">
-                        <div class="actions-sidebar">
-                            <h5 class="actions-title">
-                                <i class="fas fa-tasks"></i>
-                                Acciones Disponibles
-                            </h5>
-                            
-                            <a href="{{ url_for('auth.download_solicitud') }}" class="action-btn btn-download-secondary">
-                                <i class="fas fa-file-word"></i>
-                                Descargar Oficio de Solicitud
-                            </a>
-
-                            {% if solicitud.status.value == 'en_proceso' %}
-                                <a href="{{ url_for('auth.download_acceptance') }}" class="action-btn btn-download-success">
-                                    <i class="fas fa-file-check"></i>
-                                    Descargar Oficio de Aceptación
-                                </a>
-                                
-                                <div class="divider"></div>
-                                
-                                <a href="{{ url_for('auth.nuevo_reporte') }}" class="action-btn btn-create-report">
-                                    <i class="fas fa-plus"></i>
-                                    Crear Reporte Bimestral
-                                </a>
-                                <a href="{{ url_for('auth.student_dashboard_reportes') }}" class="action-btn btn-view-reports">
-                                    <i class="fas fa-list"></i>
-                                    Ver Mis Reportes
-                                </a>
-                            {% else %}
-                                <div class="info-alert">
-                                    <p class="info-alert-text">
-                                        <i class="fas fa-info-circle"></i>
-                                        <span>Las opciones de reporte y aceptación se habilitarán cuando el Jefe de Laboratorio apruebe tu ingreso.</span>
-                                    </p>
-                                </div>
-                            {% endif %}
+                    <div class="activities-section">
+                        <div class="activities-label">
+                            <i class="fas fa-list-ul"></i>
+                            Actividades
                         </div>
+                        <p class="activities-text">{{ solicitud.project.activities }}</p>
                     </div>
                 </div>
-            </div>
-            
-            <div class="project-footer">
-                <div class="footer-stats">
-                    <div class="footer-stat-item">
-                        <span class="footer-stat-label">
-                            <i class="fas fa-calendar-plus"></i> Fecha Solicitud
-                        </span>
-                        <span class="footer-stat-value">
-                            {{ solicitud.created_at.strftime('%d/%m/%Y') if solicitud.created_at else 'N/A' }}
-                        </span>
-                    </div>
-                    <div class="footer-stat-item">
-                        <span class="footer-stat-label">
-                            <i class="fas fa-calendar-alt"></i> Fecha Inicio
-                        </span>
-                        <span class="footer-stat-value">
-                            {{ solicitud.start_date.strftime('%d/%m/%Y') if solicitud.start_date else '--/--/----' }}
-                        </span>
-                    </div>
-                    <div class="footer-stat-item">
-                        <span class="footer-stat-label">
-                            <i class="fas fa-hashtag"></i> ID Solicitud
-                        </span>
-                        <span class="footer-stat-value">#{{ solicitud.id }}</span>
+
+                <div class="col-lg-4 col-md-12">
+                    <div class="actions-sidebar">
+                        <h5 class="actions-title">
+                            <i class="fas fa-tasks"></i>
+                            Acciones Disponibles
+                        </h5>
+
+                        <a href="{{ url_for('auth.download_solicitud') }}" class="action-btn btn-download-secondary">
+                            <i class="fas fa-file-word"></i>
+                            Descargar Oficio de Solicitud
+                        </a>
+
+                        {% if solicitud.status.value == 'en_proceso' %}
+                        <a href="{{ url_for('auth.download_acceptance') }}" class="action-btn btn-download-success">
+                            <i class="fas fa-file-check"></i>
+                            Descargar Oficio de Aceptación
+                        </a>
+
+                        <div class="divider"></div>
+
+                        <a href="{{ url_for('auth.nuevo_reporte') }}" class="action-btn btn-create-report">
+                            <i class="fas fa-plus"></i>
+                            Crear Reporte Bimestral
+                        </a>
+                        <a href="{{ url_for('auth.student_dashboard_reportes') }}" class="action-btn btn-view-reports">
+                            <i class="fas fa-list"></i>
+                            Ver Mis Reportes
+                        </a>
+                        {% else %}
+                        <div class="info-alert">
+                            <p class="info-alert-text">
+                                <i class="fas fa-info-circle"></i>
+                                <span>Las opciones de reporte y aceptación se habilitarán cuando el Jefe de Laboratorio
+                                    apruebe tu ingreso.</span>
+                            </p>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
         </div>
+
+        <div class="project-footer">
+            <div class="footer-stats">
+                <div class="footer-stat-item">
+                    <span class="footer-stat-label">
+                        <i class="fas fa-calendar-plus"></i> Fecha Solicitud
+                    </span>
+                    <span class="footer-stat-value">
+                        {{ solicitud.request_date.strftime('%d/%m/%Y') if solicitud.request_date else 'N/A' }}
+                    </span>
+                </div>
+                <div class="footer-stat-item">
+                    <span class="footer-stat-label">
+                        <i class="fas fa-calendar-alt"></i> Fecha Inicio
+                    </span>
+                    <span class="footer-stat-value">
+                        {{ solicitud.project.start_date.strftime('%d/%m/%Y') if solicitud.project.start_date else
+                        '--/--/----' }}
+                    </span>
+                </div>
+                <div class="footer-stat-item">
+                    <span class="footer-stat-label">
+                        <i class="fas fa-hashtag"></i> ID Solicitud
+                    </span>
+                    <span class="footer-stat-value">#{{ solicitud.id }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

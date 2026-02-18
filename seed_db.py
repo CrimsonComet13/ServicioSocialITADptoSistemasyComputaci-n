@@ -1,7 +1,7 @@
 print("Iniciando el proceso de seed...")
 from app import create_app, db
 from app.models import User, Project, Role, ServiceRequest, RequestStatus, ReporteBimestral, Laboratory
-from datetime import date
+from datetime import date, datetime
 
 app = create_app()
 
@@ -99,7 +99,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=8,
-            credits=210
+            credits=168,  # Completó 1er reporte
+            horas_acumuladas=168
         )
         student1.set_password("alumno123")
         students.append(student1)
@@ -117,7 +118,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=7,
-            credits=195
+            credits=336,  # Completó 1er y 2do reporte
+            horas_acumuladas=336
         )
         student2.set_password("alumno123")
         students.append(student2)
@@ -135,7 +137,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=8,
-            credits=220
+            credits=500,  # Completó servicio social completo
+            horas_acumuladas=500
         )
         student3.set_password("alumno123")
         students.append(student3)
@@ -153,7 +156,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=6,
-            credits=170
+            credits=168,  # Completó 1er reporte
+            horas_acumuladas=168
         )
         student4.set_password("alumno123")
         students.append(student4)
@@ -171,7 +175,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=7,
-            credits=185
+            credits=336,  # Completó 1er y 2do reporte
+            horas_acumuladas=336
         )
         student5.set_password("alumno123")
         students.append(student5)
@@ -189,7 +194,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=5,
-            credits=145
+            credits=500,  # Completó servicio social completo
+            horas_acumuladas=500
         )
         student6.set_password("alumno123")
         students.append(student6)
@@ -207,7 +213,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=6,
-            credits=160
+            credits=168,  # Completó 1er reporte
+            horas_acumuladas=168
         )
         student7.set_password("alumno123")
         students.append(student7)
@@ -225,7 +232,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=8,
-            credits=215
+            credits=336,  # Completó 1er y 2do reporte
+            horas_acumuladas=336
         )
         student8.set_password("alumno123")
         students.append(student8)
@@ -243,7 +251,8 @@ def seed():
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
             semester=7,
-            credits=200
+            credits=500,  # Completó servicio social completo
+            horas_acumuladas=500
         )
         student9.set_password("alumno123")
         students.append(student9)
@@ -260,8 +269,9 @@ def seed():
             address="AV. SAN FRANCISCO #88, COL. LOMAS",
             role=Role.STUDENT.value,
             career="INGENIERÍA EN SISTEMAS COMPUTACIONALES",
-            semester=6,
-            credits=175
+            semester=5,
+            credits=168,  # Completó 1er reporte
+            horas_acumuladas=168
         )
         student10.set_password("alumno123")
         students.append(student10)
@@ -290,6 +300,7 @@ def seed():
             quota_total=5,
             quota_current=2,
             lab_chief_id=lab_chief1.id,
+            dept_chief_id=admin.id,
             is_active=True
         )
         
@@ -304,6 +315,7 @@ def seed():
             quota_total=4,
             quota_current=3,
             lab_chief_id=lab_chief2.id,
+            dept_chief_id=admin.id,
             is_active=True
         )
         
@@ -318,6 +330,7 @@ def seed():
             quota_total=3,
             quota_current=2,
             lab_chief_id=lab_chief3.id,
+            dept_chief_id=admin.id,
             is_active=True
         )
         
@@ -332,6 +345,7 @@ def seed():
             quota_total=2,
             quota_current=1,
             lab_chief_id=lab_chief1.id,
+            dept_chief_id=admin.id,
             is_active=False  # Proyecto finalizado
         )
         
@@ -346,6 +360,7 @@ def seed():
             quota_total=4,
             quota_current=1,
             lab_chief_id=lab_chief2.id,
+            dept_chief_id=admin.id,
             is_active=True
         )
         
@@ -364,7 +379,8 @@ def seed():
         sr1 = ServiceRequest(
             student_id=student1.id,
             project_id=project1.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 1, 10)  # Antes del inicio del proyecto (15/01/2025)
         )
         service_requests.append(sr1)
         
@@ -372,7 +388,8 @@ def seed():
         sr2 = ServiceRequest(
             student_id=student2.id,
             project_id=project1.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 1, 12)
         )
         service_requests.append(sr2)
         
@@ -380,7 +397,8 @@ def seed():
         sr3 = ServiceRequest(
             student_id=student3.id,
             project_id=project2.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 1, 10)  # Antes del inicio del proyecto (15/01/2025)
         )
         service_requests.append(sr3)
         
@@ -388,7 +406,8 @@ def seed():
         sr4 = ServiceRequest(
             student_id=student4.id,
             project_id=project2.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 1, 11)
         )
         service_requests.append(sr4)
         
@@ -396,7 +415,8 @@ def seed():
         sr5 = ServiceRequest(
             student_id=student5.id,
             project_id=project2.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 1, 13)
         )
         service_requests.append(sr5)
         
@@ -404,7 +424,8 @@ def seed():
         sr6 = ServiceRequest(
             student_id=student6.id,
             project_id=project3.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 2, 25)  # Antes del inicio del proyecto (01/03/2025)
         )
         service_requests.append(sr6)
         
@@ -412,7 +433,8 @@ def seed():
         sr8 = ServiceRequest(
             student_id=student8.id,
             project_id=project3.id,
-            status=RequestStatus.EN_PROCESO
+            status=RequestStatus.EN_PROCESO,
+            request_date=datetime(2025, 2, 26)
         )
         service_requests.append(sr8)
         
@@ -420,7 +442,8 @@ def seed():
         sr9 = ServiceRequest(
             student_id=student9.id,
             project_id=project5.id,
-            status=RequestStatus.PENDIENTE
+            status=RequestStatus.PENDIENTE,
+            request_date=datetime(2025, 3, 28)  # Antes del inicio del proyecto (01/04/2025)
         )
         service_requests.append(sr9)
         

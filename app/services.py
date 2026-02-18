@@ -30,10 +30,18 @@ def get_student_progress(student_id):
         }
     
     # Sumar horas de reportes aprobados
-    total_horas = db.session.query(func.sum(ReporteBimestral.horas_bimestre)).filter(
+    # Sumar horas de reportes aprobados
+    sum_reports = db.session.query(func.sum(ReporteBimestral.horas_bimestre)).filter(
         ReporteBimestral.service_request_id == active_request.id,
         ReporteBimestral.estado.in_(['Aprobado', 'Evaluado', 'Validado'])
     ).scalar() or 0
+    
+    # Obtener horas acumuladas guardadas en el usuario (para soporte de carga inicial/legacy)
+    student = User.query.get(student_id)
+    stored_hours = student.horas_acumuladas if student else 0
+    
+    # Usar el mayor valor para asegurar que no bajen las horas si ya se establecieron manualmente
+    total_horas = max(sum_reports, stored_hours)
     
     porcentaje_total = min((total_horas / 500) * 100, 100)
     

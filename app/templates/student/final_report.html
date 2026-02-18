@@ -418,6 +418,30 @@
         .table-custom {
             min-width: 600px;
         }
+
+        /* Responsive evidence section */
+        .activity-row .row.g-3 {
+            row-gap: 1rem !important;
+        }
+
+        .activity-row .col-md-4 {
+            width: 100%;
+        }
+
+        .activity-label {
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control-custom,
+        .textarea-custom {
+            font-size: 0.9rem;
+            padding: 0.75rem;
+        }
+
+        .input-group-text {
+            padding: 0.75rem;
+        }
     }
 
     @media (max-width: 400px) {
@@ -427,6 +451,16 @@
 
         .final-report-header h2 {
             font-size: 1.1rem;
+        }
+
+        .activity-label {
+            font-size: 0.8rem;
+        }
+
+        .form-control-custom,
+        .textarea-custom {
+            font-size: 0.85rem;
+            padding: 0.65rem;
         }
     }
 </style>
@@ -440,7 +474,7 @@
         <p>Completa todas las secciones para enviar tu reporte a revisión.</p>
     </div>
 
-    <form method="POST" id="finalReportForm">
+    <form method="POST" id="finalReportForm" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="tabs-container">
@@ -499,9 +533,29 @@
                                         name="act_logro[]" rows="3" placeholder="¿Qué lograste?"></textarea>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="activity-label">Evidencia</label>
-                                    <input type="text" class="form-control-custom activity-evid" name="act_evid[]"
-                                        placeholder="Nombre de archivo o link">
+                                    <label class="activity-label">Evidencia (Imagen o Link)</label>
+
+                                    <!-- Input para subir imagen -->
+                                    <div class="mb-2">
+                                        <input type="file" class="form-control-custom activity-evid-file"
+                                            name="act_evid_file[]" accept="image/*">
+                                        <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
+                                            Sube una imagen (JPG, PNG) o deja vacío para mantener la actual.
+                                        </small>
+                                    </div>
+
+                                    <!-- Input para Link o Texto (y para visualizar nombre de imagen actual) -->
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="fas fa-link text-muted"></i>
+                                        </span>
+                                        <input type="text" class="form-control-custom activity-evid-text border-start-0"
+                                            name="act_evid_text[]" placeholder="Pegar link o descripción de evidencia">
+                                    </div>
+                                    <small class="text-primary current-file-label d-none mt-1"
+                                        style="font-size: 0.8rem;">
+                                        <i class="fas fa-check-circle"></i> Archivo actual: <span></span>
+                                    </small>
                                 </div>
                             </div>
                         </div>
@@ -644,7 +698,26 @@
                     if (index < 8) {
                         if (descFields[index]) descFields[index].value = act.desc || '';
                         if (logroFields[index]) logroFields[index].value = act.logro || '';
-                        if (evidFields[index]) evidFields[index].value = act.evid || '';
+
+                        // Populate evidence text
+                        const evidText = document.querySelectorAll('.activity-evid-text')[index];
+                        const currentLabel = document.querySelectorAll('.current-file-label')[index];
+
+                        if (evidText && act.evid) {
+                            evidText.value = act.evid;
+
+                            // Si es una imagen (empieza con IMG:), mostrar label especial
+                            if (act.evid.startsWith('IMG:')) {
+                                const filename = act.evid.replace('IMG:', '');
+                                if (currentLabel) {
+                                    currentLabel.querySelector('span').textContent = filename;
+                                    currentLabel.classList.remove('d-none');
+                                    // Opcional: Limpiar el input text para no confundir, o dejarlo como referencia
+                                    evidText.value = act.evid; // Dejarlo para que se re-envíe si no suben nada nuevo
+                                    evidText.readOnly = true; // Hacerlo readonly si es imagen? Mejor no, para permitir editar si quieren cambiar a link
+                                }
+                            }
+                        }
                     }
                 });
             } catch (e) { console.error("Error parsing activities", e); }

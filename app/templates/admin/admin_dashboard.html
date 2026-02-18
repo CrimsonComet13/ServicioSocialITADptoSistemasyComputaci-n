@@ -469,16 +469,16 @@
             <div class="stat-card-body">
                 <div class="stat-info">
                     <div class="stat-label info">Mis Proyectos</div>
-                    <div class="stat-value">Admin</div>
+                    <div class="stat-value">{{ total_active_projects }}</div>
                 </div>
                 <div class="stat-icon info">
                     <i class="fas fa-project-diagram"></i>
                 </div>
             </div>
             <div class="stat-card-footer">
-                <a href="{{ url_for('auth.admin_my_projects') }}" class="btn-manage info">
-                    Gestionar
-                    <i class="fas fa-arrow-right"></i>
+                <a href="#proyectos-section" class="btn-manage info">
+                    Ver Proyectos
+                    <i class="fas fa-arrow-down"></i>
                 </a>
             </div>
         </div>
@@ -499,6 +499,153 @@
                     Revisar
                     <i class="fas fa-arrow-right"></i>
                 </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Proyectos Section -->
+    <div id="proyectos-section" class="quick-access-section" style="margin-bottom: 2.5rem;">
+        <div class="quick-access-header">
+            <h3>
+                <i class="fas fa-project-diagram"></i>
+                Mis Proyectos del Departamento
+            </h3>
+        </div>
+        <div class="quick-access-body" style="padding: 2rem;">
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-4" id="projectTabs" role="tablist"
+                style="border-bottom: 2px solid rgba(27, 57, 106, 0.1);">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="active-tab" data-bs-toggle="tab"
+                        data-bs-target="#active-projects" type="button" role="tab"
+                        style="color: var(--ita-blue); font-weight: 600;">
+                        <i class="fas fa-circle" style="color: #28a745; font-size: 0.5rem; margin-right: 0.5rem;"></i>
+                        Activos ({{ total_active_projects }})
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="archived-tab" data-bs-toggle="tab" data-bs-target="#archived-projects"
+                        type="button" role="tab" style="color: var(--ita-blue); font-weight: 600;">
+                        <i class="fas fa-archive" style="margin-right: 0.5rem;"></i>
+                        Histórico ({{ archived_projects|length }})
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="projectTabsContent">
+                <!-- Active Projects -->
+                <div class="tab-pane fade show active" id="active-projects" role="tabpanel">
+                    {% if active_projects %}
+                    <div class="row g-4">
+                        {% for project in active_projects %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100"
+                                style="border: 1px solid rgba(27, 57, 106, 0.1); border-radius: 15px; overflow: hidden; transition: all 0.3s ease;">
+                                <div class="card-header"
+                                    style="background: linear-gradient(135deg, var(--ita-blue, #1b396a) 0%, #2d4a7c 100%); color: white; padding: 1.25rem;">
+                                    <h6 class="mb-0" style="font-weight: 700; font-size: 0.95rem;">
+                                        <i class="fas fa-folder-open me-2"></i>
+                                        {{ project.name }}
+                                    </h6>
+                                </div>
+                                <div class="card-body" style="padding: 1.5rem;">
+                                    <p class="text-muted mb-3" style="font-size: 0.9rem; line-height: 1.5;">
+                                        {{ project.description[:100] }}{% if project.description|length > 100 %}...{%
+                                        endif %}
+                                    </p>
+                                    <div class="mb-2">
+                                        <small class="text-muted"><i class="fas fa-user-tie me-1"></i>
+                                            Responsable:</small><br>
+                                        <strong style="font-size: 0.85rem;">{{ project.manager.full_name if
+                                            project.manager else 'No asignado' }}</strong>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small class="text-muted"><i class="fas fa-users me-1"></i> Cupo:</small>
+                                        <strong style="font-size: 0.85rem;">{{ project.quota_current }}/{{
+                                            project.quota_total }}</strong>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small class="text-muted"><i class="fas fa-calendar me-1"></i>
+                                            Periodo:</small><br>
+                                        <strong style="font-size: 0.85rem;">{{ project.start_date.strftime('%d/%m/%Y')
+                                            if project.start_date else 'N/A' }} - {{
+                                            project.end_date.strftime('%d/%m/%Y') if project.end_date else 'N/A'
+                                            }}</strong>
+                                    </div>
+                                </div>
+                                <div class="card-footer"
+                                    style="background: rgba(27, 57, 106, 0.02); border-top: 1px solid rgba(27, 57, 106, 0.1); padding: 1rem;">
+                                    <span class="badge"
+                                        style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600;">
+                                        {{ project.project_type }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-folder-open" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                        <p class="text-muted">No hay proyectos activos.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Archived Projects -->
+                <div class="tab-pane fade" id="archived-projects" role="tabpanel">
+                    {% if archived_projects %}
+                    <div class="row g-4">
+                        {% for project in archived_projects %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100"
+                                style="border: 1px solid rgba(27, 57, 106, 0.1); border-radius: 15px; overflow: hidden; opacity: 0.8;">
+                                <div class="card-header"
+                                    style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); color: white; padding: 1.25rem;">
+                                    <h6 class="mb-0" style="font-weight: 700; font-size: 0.95rem;">
+                                        <i class="fas fa-archive me-2"></i>
+                                        {{ project.name }}
+                                    </h6>
+                                </div>
+                                <div class="card-body" style="padding: 1.5rem;">
+                                    <p class="text-muted mb-3" style="font-size: 0.9rem; line-height: 1.5;">
+                                        {{ project.description[:100] }}{% if project.description|length > 100 %}...{%
+                                        endif %}
+                                    </p>
+                                    <div class="mb-2">
+                                        <small class="text-muted"><i class="fas fa-user-tie me-1"></i>
+                                            Responsable:</small><br>
+                                        <strong style="font-size: 0.85rem;">{{ project.manager.full_name if
+                                            project.manager else 'No asignado' }}</strong>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small class="text-muted"><i class="fas fa-calendar me-1"></i>
+                                            Periodo:</small><br>
+                                        <strong style="font-size: 0.85rem;">{{ project.start_date.strftime('%d/%m/%Y')
+                                            if project.start_date else 'N/A' }} - {{
+                                            project.end_date.strftime('%d/%m/%Y') if project.end_date else 'N/A'
+                                            }}</strong>
+                                    </div>
+                                </div>
+                                <div class="card-footer"
+                                    style="background: rgba(27, 57, 106, 0.02); border-top: 1px solid rgba(27, 57, 106, 0.1); padding: 1rem;">
+                                    <span class="badge bg-secondary"
+                                        style="padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600;">
+                                        FINALIZADO
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-archive" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                        <p class="text-muted">No hay proyectos archivados.</p>
+                    </div>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>

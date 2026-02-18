@@ -1,12 +1,13 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, abort, current_app
 from flask_login import login_user, logout_user, login_required, current_user
+from werkzeug.utils import secure_filename
 from app.models import User, Project, ServiceRequest, RequestStatus, ReporteBimestral, Laboratory, Role, ReporteFinal
 from app import db, limiter
-from datetime import datetime
+from datetime import datetime, timedelta
 import io, json
 from docx import Document
 from docx.shared import Pt
-from app.utils import ReporteFinalGenerator
+from app.utils import ReporteFinalGenerator, CartaTerminacionGenerator, CartaAceptacionGenerator
 from app.services import get_student_progress
 import os
 from app.template_manager import TemplateManager
@@ -77,7 +78,7 @@ def register():
             municipality=municipality,
             state=state,
             role=Role.STUDENT.value,
-            is_active=True,
+            is_active=False, # Requiere validación del Admin
             horas_acumuladas=0
         )
         new_user.set_password(password)
@@ -85,7 +86,8 @@ def register():
         try:
             db.session.add(new_user)
             db.session.commit()
-            flash('¡Registro exitoso! Ahora puedes iniciar sesión.', 'success')
+            db.session.commit()
+            flash('¡Registro exitoso! Tu cuenta está pendiente de validación por el Administrador. Te notificaremos cuando puedas acceder.', 'info')
             return redirect(url_for('auth.login'))
         except Exception as e:
             db.session.rollback()
@@ -235,11 +237,33 @@ def admin_dashboard():
     total_students = User.query.filter_by(role=Role.STUDENT.value).count()
     pending_reqs = ServiceRequest.query.filter_by(status=RequestStatus.PENDIENTE).count()
     
+    # Proyectos del departamento del admin
+    admin_projects = Project.query.filter_by(dept_chief_id=current_user.id).all()
+    active_projects = [p for p in admin_projects if p.is_active]
+    archived_projects = [p for p in admin_projects if not p.is_active]
+    
+    # Estadísticas de proyectos
+    total_projects = len(admin_projects)
+    total_active_projects = len(active_projects)
+    
+    # Contar estudiantes en proyectos del admin
+    total_students_in_projects = 0
+    for project in admin_projects:
+        total_students_in_projects += ServiceRequest.query.filter_by(
+            project_id=project.id,
+            status=RequestStatus.EN_PROCESO
+        ).count()
+    
     return render_template('admin/admin_dashboard.html', 
                            total_labs=total_labs,
                            total_chiefs=total_chiefs,
                            total_students=total_students,
-                           pending_reqs=pending_reqs)
+                           pending_reqs=pending_reqs,
+                           active_projects=active_projects,
+                           archived_projects=archived_projects,
+                           total_projects=total_projects,
+                           total_active_projects=total_active_projects,
+                           total_students_in_projects=total_students_in_projects)
 
 # A. GESTIÓN DE LABORATORIOS
 
@@ -371,15 +395,19 @@ def admin_my_projects():
     if current_user.role != 'dept_chief':
         return redirect(url_for('auth.dashboard_redirect'))
         
-    # El admin ve sus propios proyectos (donde él es lab_chief_id)
-    all_projects = Project.query.filter_by(lab_chief_id=current_user.id).all()
+    # El admin ve sus propios proyectos (donde él es dept_chief_id)
+    all_projects = Project.query.filter_by(dept_chief_id=current_user.id).all()
     
     active_projects = [p for p in all_projects if p.is_active]
     history_projects = [p for p in all_projects if not p.is_active]
     
+    # Obtener lista de jefes de laboratorio para el dropdown
+    lab_chiefs = User.query.filter_by(role=Role.LAB_CHIEF.value).all()
+    
     return render_template('admin/my_projects.html', 
                          active_projects=active_projects,
-                         history_projects=history_projects)
+                         history_projects=history_projects,
+                         lab_chiefs=lab_chiefs)
 
 @auth_bp.route('/project/toggle-status/<int:project_id>', methods=['POST'])
 @login_required
@@ -417,30 +445,222 @@ def admin_create_project():
         return redirect(url_for('auth.dashboard_redirect'))
         
     try:
-        name = request.form.get('name').upper()
+        name = request.form.get('name', '').strip().upper()
+        description = request.form.get('description', '').strip()
+        lab_chief_id = request.form.get('lab_chief_id', type=int)
+        
+        # Validaciones
+        if not name or not description:
+            flash("El nombre y descripción son obligatorios.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+            
+        if not lab_chief_id:
+            flash("Debe seleccionar un jefe de laboratorio.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+            
+        # Verificar que el lab_chief existe
+        lab_chief = User.query.filter_by(id=lab_chief_id, role=Role.LAB_CHIEF.value).first()
+        if not lab_chief:
+            flash("El jefe de laboratorio seleccionado no es válido.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
+        end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+        
+        # Validar fechas
+        if end_date <= start_date:
+            flash("La fecha de fin debe ser posterior a la fecha de inicio.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        quota_total = request.form.get('quota_total', type=int)
+        if not quota_total or quota_total < 1:
+            flash("El cupo total debe ser mayor a 0.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
         
         new_project = Project(
             name=name,
+            description=description,
             project_type=request.form.get('project_type'),
-            objectives=request.form.get('objectives'),
-            activities=request.form.get('activities').upper(),
-            quota_total=request.form.get('quota_total', type=int),
+            objectives=request.form.get('objectives', '').strip(),
+            activities=request.form.get('activities', '').strip().upper(),
+            quota_total=quota_total,
             quota_current=0,
-            lab_chief_id=current_user.id, # Asignado al Admin
+            lab_chief_id=lab_chief_id,  # Jefe de laboratorio responsable
+            dept_chief_id=current_user.id,  # Jefe de departamento (admin)
             is_active=True,
-            start_date=datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date(),
-            end_date=datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+            start_date=start_date,
+            end_date=end_date
         )
         
         db.session.add(new_project)
         db.session.commit()
         flash(f"Proyecto '{name}' creado exitosamente.", "success")
         
+    except ValueError as e:
+        flash(f"Error en el formato de las fechas: {e}", "danger")
     except Exception as e:
         db.session.rollback()
         flash(f"Error al crear proyecto: {e}", "danger")
         
     return redirect(url_for('auth.admin_my_projects'))
+
+@auth_bp.route('/admin/project/<int:project_id>/details')
+@login_required
+def admin_project_details(project_id):
+    if current_user.role != 'dept_chief':
+        return abort(403)
+        
+    project = Project.query.get_or_404(project_id)
+    
+    # Verificar que el proyecto pertenece al admin
+    if project.dept_chief_id != current_user.id:
+        return abort(403)
+    
+    # Obtener estudiantes asignados
+    students = []
+    for req in project.requests_received:
+        if req.status in [RequestStatus.EN_PROCESO, RequestStatus.APROBADO]:
+            students.append({
+                'id': req.student.id,
+                'control_number': req.student.control_number,
+                'full_name': req.student.full_name,
+                'horas_acumuladas': req.student.horas_acumuladas or 0,
+                'status': req.status.value
+            })
+    
+    # Preparar datos del proyecto
+    project_data = {
+        'id': project.id,
+        'name': project.name,
+        'description': project.description,
+        'objectives': project.objectives,
+        'activities': project.activities,
+        'project_type': project.project_type,
+        'start_date': project.start_date.strftime('%Y-%m-%d') if project.start_date else '',
+        'end_date': project.end_date.strftime('%Y-%m-%d') if project.end_date else '',
+        'quota_total': project.quota_total,
+        'quota_current': project.quota_current,
+        'is_active': project.is_active,
+        'lab_chief': {
+            'id': project.manager.id if project.manager else None,
+            'name': project.manager.full_name if project.manager else 'No asignado'
+        },
+        'students': students
+    }
+    
+    return json.dumps(project_data), 200, {'ContentType': 'application/json'}
+
+@auth_bp.route('/admin/project/<int:project_id>/update', methods=['POST'])
+@login_required
+def admin_update_project(project_id):
+    if current_user.role != 'dept_chief':
+        flash("No tienes permisos para realizar esta acción.", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+        
+    project = Project.query.get_or_404(project_id)
+    
+    # Verificar que el proyecto pertenece al admin
+    if project.dept_chief_id != current_user.id:
+        flash("No tienes permisos para editar este proyecto.", "danger")
+        return redirect(url_for('auth.admin_my_projects'))
+    
+    try:
+        name = request.form.get('name', '').strip().upper()
+        description = request.form.get('description', '').strip()
+        lab_chief_id = request.form.get('lab_chief_id', type=int)
+        
+        # Validaciones
+        if not name or not description:
+            flash("El nombre y descripción son obligatorios.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+            
+        if not lab_chief_id:
+            flash("Debe seleccionar un jefe de laboratorio.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+            
+        # Verificar que el lab_chief existe
+        lab_chief = User.query.filter_by(id=lab_chief_id, role=Role.LAB_CHIEF.value).first()
+        if not lab_chief:
+            flash("El jefe de laboratorio seleccionado no es válido.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        start_date = datetime.strptime(request.form.get('start_date'), '%Y-%m-%d').date()
+        end_date = datetime.strptime(request.form.get('end_date'), '%Y-%m-%d').date()
+        
+        # Validar fechas
+        if end_date <= start_date:
+            flash("La fecha de fin debe ser posterior a la fecha de inicio.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        quota_total = request.form.get('quota_total', type=int)
+        if not quota_total or quota_total < 1:
+            flash("El cupo total debe ser mayor a 0.", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+            
+        # Validar que el nuevo cupo no sea menor al cupo actual usado
+        if quota_total < project.quota_current:
+            flash(f"El cupo total no puede ser menor al cupo actual usado ({project.quota_current}).", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        # Actualizar proyecto
+        project.name = name
+        project.description = description
+        project.project_type = request.form.get('project_type')
+        project.objectives = request.form.get('objectives', '').strip()
+        project.activities = request.form.get('activities', '').strip().upper()
+        project.quota_total = quota_total
+        project.lab_chief_id = lab_chief_id
+        project.start_date = start_date
+        project.end_date = end_date
+        project.is_active = request.form.get('is_active') == 'on'
+        
+        db.session.commit()
+        flash(f"Proyecto '{name}' actualizado exitosamente.", "success")
+        
+    except ValueError as e:
+        flash(f"Error en el formato de las fechas: {e}", "danger")
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error al actualizar proyecto: {e}", "danger")
+        
+    return redirect(url_for('auth.admin_my_projects'))
+
+@auth_bp.route('/admin/project/<int:project_id>/delete', methods=['POST'])
+@login_required
+def admin_delete_project(project_id):
+    if current_user.role != 'dept_chief':
+        flash("No tienes permisos para realizar esta acción.", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+        
+    project = Project.query.get_or_404(project_id)
+    
+    # Verificar que el proyecto pertenece al admin
+    if project.dept_chief_id != current_user.id:
+        flash("No tienes permisos para eliminar este proyecto.", "danger")
+        return redirect(url_for('auth.admin_my_projects'))
+    
+    try:
+        # Verificar que no tenga estudiantes activos
+        active_requests = ServiceRequest.query.filter_by(
+            project_id=project_id,
+            status=RequestStatus.EN_PROCESO
+        ).count()
+        
+        if active_requests > 0:
+            flash(f"No se puede eliminar el proyecto '{project.name}' porque tiene {active_requests} estudiante(s) activo(s).", "danger")
+            return redirect(url_for('auth.admin_my_projects'))
+        
+        project_name = project.name
+        db.session.delete(project)
+        db.session.commit()
+        flash(f"Proyecto '{project_name}' eliminado exitosamente.", "success")
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error al eliminar proyecto: {e}", "danger")
+        
+    return redirect(url_for('auth.admin_my_projects'))
+
 
 @auth_bp.route('/admin/manage-students-global')
 @login_required
@@ -472,6 +692,233 @@ def admin_students_global():
         
     return render_template('admin/students_global.html', students=students_with_progress)
 
+@auth_bp.route('/admin/student/<int:student_id>/details')
+@login_required
+def admin_student_details(student_id):
+    if current_user.role != 'dept_chief':
+        return abort(403)
+        
+    student = User.query.filter_by(id=student_id, role=Role.STUDENT.value).first_or_404()
+    
+    # Obtener información completa del estudiante
+    current_request = None
+    if student.requests:
+        current_request = student.requests[-1]  # Última solicitud
+    
+    # Obtener reportes bimestrales
+    reportes = []
+    if current_request:
+        reportes = ReporteBimestral.query.filter_by(
+            service_request_id=current_request.id
+        ).order_by(ReporteBimestral.fecha_inicio).all()
+    
+    # Obtener reporte final
+    reporte_final = None
+    if current_request:
+        reporte_final = ReporteFinal.query.filter_by(
+            service_request_id=current_request.id
+        ).first()
+    
+    # Preparar datos
+    student_data = {
+        'id': student.id,
+        'control_number': student.control_number,
+        'full_name': student.full_name,
+        'email': student.email,
+        'career': student.career or 'N/A',
+        'phone': student.phone or 'N/A',
+        'semester': student.semester or 'N/A',
+        'horas_acumuladas': student.horas_acumuladas or 0,
+        'current_project': {
+            'name': current_request.project.name if current_request else None,
+            'lab_chief': current_request.project.manager.full_name if current_request and current_request.project.manager else None,
+            'status': current_request.status.value if current_request else None,
+            'start_date': current_request.project.start_date.strftime('%Y-%m-%d') if current_request else None,
+            'end_date': current_request.project.end_date.strftime('%Y-%m-%d') if current_request else None
+        } if current_request else None,
+        'reportes': [{
+            'id': r.id,
+            'bimestre': r.numero_reporte,
+            'fecha_inicio': r.fecha_inicio.strftime('%Y-%m-%d') if r.fecha_inicio else 'N/A',
+            'fecha_fin': r.fecha_fin.strftime('%Y-%m-%d') if r.fecha_fin else 'N/A',
+            'horas_reportadas': r.horas_bimestre or 0,
+            'status': r.estado
+        } for r in reportes],
+        'reporte_final': {
+            'fecha_creacion': None,
+            'horas_totales': student.horas_acumuladas
+        } if reporte_final else None
+    }
+    
+    return json.dumps(student_data), 200, {'ContentType': 'application/json'}
+
+@auth_bp.route('/admin/student/create', methods=['POST'])
+@login_required
+def admin_create_student():
+    if current_user.role != 'dept_chief':
+        flash("No tienes permisos para realizar esta acción.", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+    
+    try:
+        control_number = request.form.get('control_number', '').strip()
+        full_name = request.form.get('full_name', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '').strip()
+        career = request.form.get('career', '').strip()
+        phone = request.form.get('phone', '').strip()
+        semester = request.form.get('semester', '').strip()
+        horas_acumuladas = request.form.get('horas_acumuladas', type=int) or 0
+        
+        # Validaciones
+        if not control_number or not full_name or not email or not password:
+            flash("No. Control, Nombre, Email y Contraseña son obligatorios.", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        if len(password) < 6:
+            flash("La contraseña debe tener al menos 6 caracteres.", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        # Verificar que control_number sea único
+        if User.query.filter_by(control_number=control_number).first():
+            flash(f"El número de control '{control_number}' ya está registrado.", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        # Verificar que email sea único
+        if User.query.filter_by(email=email).first():
+            flash(f"El email '{email}' ya está registrado.", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        # Crear nuevo estudiante
+        from werkzeug.security import generate_password_hash
+        new_student = User(
+            control_number=control_number,
+            full_name=full_name,
+            email=email,
+            password=generate_password_hash(password),
+            role=Role.STUDENT.value,
+            career=career if career else None,
+            phone=phone if phone else None,
+            semester=semester if semester else None,
+            horas_acumuladas=horas_acumuladas
+        )
+        
+        db.session.add(new_student)
+        db.session.commit()
+        flash(f"Estudiante '{full_name}' creado exitosamente.", "success")
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error al crear estudiante: {e}", "danger")
+        
+    return redirect(url_for('auth.admin_students_global'))
+
+@auth_bp.route('/admin/student/<int:student_id>/update', methods=['POST'])
+@login_required
+def admin_update_student(student_id):
+    if current_user.role != 'dept_chief':
+        flash("No tienes permisos para realizar esta acción.", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+        
+    student = User.query.filter_by(id=student_id, role=Role.STUDENT.value).first_or_404()
+    
+    try:
+        full_name = request.form.get('full_name', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        career = request.form.get('career', '').strip()
+        phone = request.form.get('phone', '').strip()
+        semester = request.form.get('semester', '').strip()
+        horas_acumuladas = request.form.get('horas_acumuladas', type=int)
+        
+        # Validaciones
+        if not full_name or not email:
+            flash("Nombre y Email son obligatorios.", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        # Verificar que email sea único (si cambió)
+        if email != student.email:
+            if User.query.filter_by(email=email).first():
+                flash(f"El email '{email}' ya está registrado.", "danger")
+                return redirect(url_for('auth.admin_students_global'))
+        
+        # Actualizar estudiante
+        student.full_name = full_name
+        student.email = email
+        student.career = career if career else None
+        student.phone = phone if phone else None
+        student.semester = semester if semester else None
+        if horas_acumuladas is not None:
+            student.horas_acumuladas = horas_acumuladas
+        
+        db.session.commit()
+        flash(f"Estudiante '{full_name}' actualizado exitosamente.", "success")
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error al actualizar estudiante: {e}", "danger")
+        
+    return redirect(url_for('auth.admin_students_global'))
+
+@auth_bp.route('/admin/student/<int:student_id>/delete', methods=['POST'])
+@login_required
+def admin_delete_student(student_id):
+    if current_user.role != 'dept_chief':
+        flash("No tienes permisos para realizar esta acción.", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+        
+    student = User.query.filter_by(id=student_id, role=Role.STUDENT.value).first_or_404()
+    
+    try:
+        # Verificar que no tenga solicitudes activas
+        active_requests = ServiceRequest.query.filter_by(
+            student_id=student_id,
+            status=RequestStatus.EN_PROCESO
+        ).count()
+        
+        if active_requests > 0:
+            flash(f"No se puede eliminar al estudiante '{student.full_name}' porque tiene {active_requests} solicitud(es) activa(s).", "danger")
+            return redirect(url_for('auth.admin_students_global'))
+        
+        student_name = student.full_name
+        db.session.delete(student)
+        db.session.commit()
+        flash(f"Estudiante '{student_name}' eliminado exitosamente.", "success")
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error al eliminar estudiante: {e}", "danger")
+        
+    return redirect(url_for('auth.admin_students_global'))
+
+@auth_bp.route('/admin/manage-students-pending')
+@login_required
+def admin_students_pending():
+    if current_user.role != 'dept_chief':
+        return redirect(url_for('auth.dashboard_redirect'))
+        
+    # Estudiantes inactivos (pendientes de validación)
+    pending_students = User.query.filter_by(role=Role.STUDENT.value, is_active=False).all()
+    
+    return render_template('admin/students_pending.html', students=pending_students)
+
+@auth_bp.route('/admin/validate-student/<int:user_id>/<action>', methods=['POST'])
+@login_required
+def validate_student(user_id, action):
+    if current_user.role != 'dept_chief':
+        return "No autorizado", 403
+        
+    student = User.query.get_or_404(user_id)
+    
+    if action == 'activate':
+        student.is_active = True
+        flash(f'Estudiante {student.full_name} validado y activado.', 'success')
+    elif action == 'reject':
+        # Opción: Borrar o dejar inactivo
+        db.session.delete(student) # Borramos para que se registre de nuevo si fue error
+        flash(f'Registro de {student.full_name} rechazado y eliminado.', 'warning')
+        
+    db.session.commit()
+    return redirect(url_for('auth.admin_students_pending'))
+
 @auth_bp.route('/admin/approve/<int:request_id>', methods=['POST'])
 @login_required
 def approve_request(request_id):
@@ -479,6 +926,16 @@ def approve_request(request_id):
         return "No autorizado", 403
         
     req = ServiceRequest.query.get_or_404(request_id)
+    
+    # Verificación de Créditos (>= 70%)
+    # Asumimos que el campo 'credits' es un porcentaje (0-100) o un valor absoluto. 
+    # Si es absoluto, necesitaríamos saber el total de créditos de la carrera.
+    # Por ahora, asumiremos que el usuario ingresa el % o el sistema lo calcula.
+    # Ajuste: Si 'credits' es un entero que representa porcentaje.
+    if req.student.credits < 70:
+        flash(f'No se puede aprobar: El estudiante solo tiene {req.student.credits}% de créditos (Mínimo 70%).', 'danger')
+        return redirect(url_for('auth.view_requests'))
+
     req.status = RequestStatus.APROBADA_DEPTO
     
     try:
@@ -689,36 +1146,106 @@ def download_acceptance():
     template_path = tm.get_template_path(template_file)
 
     if not os.path.exists(template_path):
-        template_path = "app/static/templates/oficio_aceptacion.docx"
+        template_path = "app/static/templates/Carta_Aceptacion.docx"
 
     try:
-        doc = Document(template_path)
-        # Lógica de reemplazo simple para la aceptación
-        reemplazos = {
-            "{{nombre_alumno}}": current_user.full_name.upper(),
-            "{{proyecto}}": req.project.name.upper()
-        }
-        for p in doc.paragraphs:
-            for key, value in reemplazos.items():
-                if key in p.text:
-                    p.text = p.text.replace(key, value)
+        file_stream = CartaAceptacionGenerator.generar_docx(current_user, req.project, template_path)
 
         filename = f"Aceptacion_{current_user.control_number}.docx"
-        saved_path = os.path.join("app/static/generated_docs", f"project_{req.project_id}", filename)
         
-        if os.path.exists(saved_path):
-            return send_file(saved_path, as_attachment=True, download_name=filename)
-            
-        file_stream = io.BytesIO()
-        doc.save(file_stream)
+        # Opcional: Guardar en disco si se desea persistencia
+        # check_and_save_file(file_stream, req.project_id, filename)
         
-        check_and_save_file(file_stream, req.project_id, filename)
-        
-        return send_file(file_stream, as_attachment=True, 
-                                 download_name=filename)
+        return send_file(file_stream, as_attachment=True, download_name=filename)
     except Exception as e:
         flash(f"Error: {str(e)}", "danger")
         return redirect(url_for('auth.dashboard_redirect'))
+
+        return send_file(file_stream, as_attachment=True, download_name=filename)
+    except Exception as e:
+        flash(f"Error: {str(e)}", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+
+@auth_bp.route('/download/oficio-presentacion')
+@login_required
+def download_oficio_presentacion():
+    """
+    Genera el Oficio de Presentación (doble aprobación).
+    """
+    req = ServiceRequest.query.filter_by(student_id=current_user.id).first()
+    
+    # Validar estado: Debe estar EN_PROCESO (o superior) 
+    # lo que implica aprobación de Depto y Aceptación de Jefe.
+    if not req or req.status == RequestStatus.PENDIENTE or req.status == RequestStatus.APROBADA_DEPTO:
+         flash("Tu solicitud aún no cumple con las dos aprobaciones necesarias.", "warning")
+         return redirect(url_for('auth.dashboard_redirect'))
+
+    template_path = "app/static/templates/Oficio_Presentacion.docx"
+    # Fallback si no existe (podemos usar la de solicitud como base temporal o error)
+    if not os.path.exists(template_path):
+        # Crear un dummy o usar otro. Por ahora usaremos Solicitud como base si no hay Presentación
+        # Pero lo ideal es que exista.
+        if not os.path.exists(template_path):
+             flash("Error: Plantilla de Oficio de Presentación no encontrada.", "danger")
+             return redirect(url_for('auth.dashboard_redirect'))
+
+    try:
+        from app.utils import OficioPresentacionGenerator
+        file_stream = OficioPresentacionGenerator.generar_docx(current_user, req.project, template_path)
+        
+        filename = f"Presentacion_{current_user.control_number}.docx"
+        return send_file(file_stream, as_attachment=True, download_name=filename)
+
+    except Exception as e:
+        flash(f"Error: {str(e)}", "danger")
+        return redirect(url_for('auth.dashboard_redirect'))
+@auth_bp.route('/download/carta-terminacion')
+@login_required
+def download_carta_terminacion():
+    """
+    Genera la Carta de Terminación en formato Word (.docx)
+    Solo si el alumno tiene >= 500 horas.
+    """
+    if current_user.role != Role.STUDENT.value:
+         flash("Solo los estudiantes pueden descargar este documento.", "warning")
+         return redirect(url_for('auth.dashboard_redirect'))
+
+    progress = get_student_progress(current_user.id)
+    if progress['total_horas'] < 500:
+        flash("Necesitas completar 500 horas para descargar la Carta de Terminación.", "warning")
+        return redirect(url_for('auth.student_dashboard'))
+
+    # Obtener solicitud y proyecto
+    # (Asumimos que si tiene horas, tiene solicitud, pero validamos)
+    active_req = ServiceRequest.query.filter_by(student_id=current_user.id).first()
+    
+    if not active_req:
+         flash("No se encontró información del proyecto.", "danger")
+         return redirect(url_for('auth.student_dashboard'))
+         
+    project = active_req.project
+
+    # Template
+    template_file = tm.get_current_template('carta_terminacion')
+    template_path = tm.get_template_path(template_file)
+    
+    if not os.path.exists(template_path):
+        template_path = "app/static/templates/Carta_Terminacion.docx"
+
+    try:
+        file_stream = CartaTerminacionGenerator.generar_docx(current_user, project, template_path)
+        
+        filename = f"Carta_Terminacion_{current_user.control_number}.docx"
+        
+        # Opcional: Guardar en disco si se desea persistencia, o enviar directo
+        # check_and_save_file(file_stream, project.id, filename)
+        
+        return send_file(file_stream, as_attachment=True, download_name=filename)
+
+    except Exception as e:
+        print(f"Error generando carta: {e}")
+        flash(f"Error al generar el documento: {e}", "danger")
+        return redirect(url_for('auth.student_dashboard'))
 
 @auth_bp.route('/lab-chief/dashboard')
 @login_required
@@ -1103,13 +1630,52 @@ def nuevo_reporte():
         ).order_by(ReporteBimestral.numero_reporte.desc()).first()
         
         horas_bimestre_actual = int(request.form.get('horas_b', 0))
+        
+        # VALIDACIÓN OBLIGATORIA DE HORAS POR REPORTE
+        REQUIRED_HOURS = {
+            1: 168,  # Primer reporte: 168 horas
+            2: 168,  # Segundo reporte: 168 horas
+            3: 164   # Tercer reporte: 164 horas
+        }
+        
+        curr_num = int(request.form.get('numero_reporte'))
+        
+        if curr_num in REQUIRED_HOURS:
+            required = REQUIRED_HOURS[curr_num]
+            if horas_bimestre_actual != required:
+                flash(f'El Reporte #{curr_num} debe tener exactamente {required} horas. Ingresaste {horas_bimestre_actual} horas.', 'danger')
+                return redirect(url_for('auth.student_dashboard_reportes'))
+        
+        
+        if last_report:
+            # 1. Verificar secuencia
+            if curr_num != last_report.numero_reporte + 1:
+                flash(f"Debes seguir el orden secuencial. El último reporte fue el #{last_report.numero_reporte}.", "warning")
+                return redirect(url_for('auth.student_dashboard_reportes'))
+            
+            # 2. Verificar estado del anterior
+            if last_report.estado != 'Aprobado':
+                flash(f"No puedes enviar el Reporte #{curr_num} hasta que el Reporte #{last_report.numero_reporte} esté Aprobado.", "danger")
+                return redirect(url_for('auth.student_dashboard_reportes'))
+        else:
+            if curr_num != 1:
+                 flash("Debes comenzar con el Reporte #1.", "warning")
+                 return redirect(url_for('auth.student_dashboard_reportes'))
+
+        # 3. Verificar plazo de 5 días hábiles (aprox 7 días naturales)
+        fecha_fin = datetime.strptime(request.form.get('fin'), '%Y-%m-%d')
+        deadline = fecha_fin + timedelta(days=7) 
+        if datetime.now() > deadline:
+            flash("ATENCIÓN: Estás entregando el reporte fuera del plazo reglamentario (5 días hábiles). Esto podría implicar sanciones.", "warning")
+            # Podríamos registrar la incidencia en un modelo 'Sanctions' o similar.
+
         if last_report:
             horas_acumuladas_calc = last_report.horas_acumuladas + horas_bimestre_actual
         else:
             horas_acumuladas_calc = horas_bimestre_actual
 
         nuevo = ReporteBimestral(
-            numero_reporte=request.form.get('numero_reporte'),
+            numero_reporte=curr_num, # Usamos el int validado
             fecha_inicio=datetime.strptime(request.form.get('inicio'), '%Y-%m-%d'),
             fecha_fin=datetime.strptime(request.form.get('fin'), '%Y-%m-%d'),
             horas_bimestre=horas_bimestre_actual,
@@ -1238,18 +1804,52 @@ def student_final_report():
         reporte.conocimientos = json.dumps(request.form.getlist('con[]'), ensure_ascii=False)
         
         # Actividades (JSON)
-        # Asumiendo que el form envía arrays act_desc[], act_logro[], act_evid[]
+        # Asumiendo que el form envía arrays act_desc[], act_logro[], act_evid_text[], act_evid_file[]
         actividades = []
         descripciones = request.form.getlist('act_desc[]')
         logros = request.form.getlist('act_logro[]')
-        evidencias = request.form.getlist('act_evid[]')
+        evidencias_text = request.form.getlist('act_evid_text[]')
+        evidencias_files = request.files.getlist('act_evid_file[]')
         
+        # Cargar actividades actuales para preservar imagenes si no se sube nueva
+        current_activities = []
+        if reporte.actividades:
+            try:
+                current_activities = json.loads(reporte.actividades)
+            except: pass
+
+        upload_folder = os.path.join(current_app.static_folder, 'uploads', 'evidence', f'project_{active_request.project_id}')
+        if not os.path.exists(upload_folder):
+            os.makedirs(upload_folder)
+
         for i in range(len(descripciones)):
             if descripciones[i].strip(): # Solo agregar si hay descripción
+                
+                # Logic para evidencia
+                evidencia_final = ""
+                
+                # 1. Checar si subió archivo
+                if i < len(evidencias_files) and evidencias_files[i].filename != '':
+                    file = evidencias_files[i]
+                    filename = secure_filename(f"evid_{active_request.student.control_number}_{i+1}_{int(datetime.now().timestamp())}_{file.filename}")
+                    file.save(os.path.join(upload_folder, filename))
+                    evidencia_final = f"IMG:{filename}"
+                
+                # 2. Si no subió archivo, checar texto/link
+                elif i < len(evidencias_text) and evidencias_text[i].strip():
+                     evidencia_final = evidencias_text[i].strip()
+                     
+                # 3. Si no puso nada, intentar preservar lo anterior (si era imagen y el texto coincide o está vacío)
+                #    Nota: El frontend pone el valor actual en el input text. 
+                #    Si el usuario borra el texto, asumo que quiere borrar la evidencia.
+                #    Si el input text tiene "IMG:...", lo mantenemos.
+                else:
+                    pass # Ya se cubrió con el elif de arriba si el frontend rellena el input text
+
                 actividades.append({
                     "desc": descripciones[i],
                     "logro": logros[i] if i < len(logros) else "",
-                    "evid": evidencias[i] if i < len(evidencias) else ""
+                    "evid": evidencia_final
                 })
         reporte.actividades = json.dumps(actividades)
         
@@ -1304,12 +1904,13 @@ def lab_chief_final_report(id):
 
         reporte.estado = 'Aprobado'
         
-        # Marcar el ServiceRequest como TERMINADO/APROBADO
-        reporte.service_request.status = RequestStatus.APROBADO
+        # NOTA: Ya no aprobamos la solicitud completa aquí.
+        # El Administrador (Jefe de Depto) debe hacer la validación final.
+        # reporte.service_request.status = RequestStatus.APROBADO <-- ELIMINADO
         
         try:
             db.session.commit()
-            flash("Evaluación de Reporte Final guardada.", "success")
+            flash("Evaluación de Reporte Final guardada. El Administrador validará el expediente para el cierre.", "success")
             if current_user.role == 'dept_chief':
                 return redirect(url_for('auth.admin_evaluaciones_dashboard'))
             return redirect(url_for('auth.lab_evaluaciones_dashboard'))
@@ -1367,7 +1968,6 @@ def descargar_reporte_final(id):
     
     try:
         # 4. Verificar que la plantilla existe
-        import os
         if not os.path.exists(template_path):
             print(f"ERROR: Plantilla no encontrada en {template_path}")
             flash("Error: La plantilla del reporte no se encuentra en el servidor.", "danger")
@@ -1565,6 +2165,82 @@ def upload_format():
             flash('No se pudo identificar el tipo de formato. Asegúrate de usar el formulario correcto.', 'danger')
             
     return redirect(url_for('auth.manage_formats'))
+
+@auth_bp.route('/admin/validate-completion/<int:req_id>', methods=['POST'])
+@login_required
+def admin_validate_completion(req_id):
+    if current_user.role != 'dept_chief':
+        return "No autorizado", 403
+        
+    req = ServiceRequest.query.get_or_404(req_id)
+    
+    # Validaciones Finales
+    # 1. Solicitud Aprobada (Ya está implícito si llegó aquí, pero chequeamos)
+    # 2. 3 Reportes Bimestrales Aprobados
+    reports = ReporteBimestral.query.filter_by(service_request_id=req.id, estado='Aprobado').count()
+    # 3. Reporte Final Aprobado
+    final = ReporteFinal.query.filter_by(service_request_id=req.id, estado='Aprobado').first()
+    # 4. 500 Horas
+    progress = get_student_progress(req.student_id)
+    
+    errors = []
+    if reports < 2: errors.append(f"Faltan reportes bimestrales aprobados (Tiene {reports}/2).")
+    if not final: errors.append("Falta el Reporte Final aprobado.")
+    if progress['total_horas'] < 500: errors.append(f"Faltan horas (Tiene {progress['total_horas']}/500).")
+    
+    if errors:
+        flash("No se puede validar la terminación: " + " ".join(errors), "danger")
+        return redirect(url_for('auth.admin_students_global')) # O donde se listen
+        
+    req.status = RequestStatus.APROBADO # O un nuevo estado COMPLETADO si se agrega al Enum
+    # req.completed_date = datetime.now() # Si existiera el campo
+    
+    try:
+        db.session.commit()
+        flash(f"Expediente de {req.student.full_name} validado y finalizado correctamente.", "success")
+    except:
+        db.session.rollback()
+        flash("Error al finalizar expediente.", "danger")
+        
+    return redirect(url_for('auth.admin_students_global'))
+
+@auth_bp.route('/student/download-all-zip')
+@login_required
+def download_all_docs():
+    """
+    Descarga ZIP con todos los documentos generados.
+    """
+    if current_user.role != Role.STUDENT.value:
+         return redirect(url_for('auth.dashboard_redirect'))
+         
+    req = ServiceRequest.query.filter_by(student_id=current_user.id).first()
+    if not req:
+        flash("No tienes expediente.", "warning")
+        return redirect(url_for('auth.student_dashboard'))
+        
+    # Verificar que el proceso esté terminado
+    # if req.status != RequestStatus.APROBADO: # Descomentar si solo se permite al final
+    #    flash("Tu proceso aún no ha sido finalizado por el Administrador.", "warning")
+    #    return redirect(url_for('auth.student_dashboard'))
+
+    import zipfile
+    
+    memory_file = io.BytesIO()
+    with zipfile.ZipFile(memory_file, 'w') as zf:
+        base_dir = "app/static/generated_docs"
+        project_dir = os.path.join(base_dir, f"project_{req.project_id}")
+        
+        if os.path.exists(project_dir):
+            for filename in os.listdir(project_dir):
+                if filename.endswith(".docx") or filename.endswith(".pdf"):
+                    file_path = os.path.join(project_dir, filename)
+                    zf.write(file_path, arcname=filename)
+        else:
+            flash("No se encontraron documentos generados.", "warning")
+            return redirect(url_for('auth.student_dashboard'))
+            
+    memory_file.seek(0)
+    return send_file(memory_file, download_name=f"Expediente_{current_user.control_number}.zip", as_attachment=True)
 
 
 # --- GESTIÓN DE LABORATORIOS ---
@@ -1822,3 +2498,4 @@ def delete_student(user_id):
         flash(f'Error al eliminar: {str(e)}', 'danger')
         
     return redirect(url_for('auth.manage_students'))
+
